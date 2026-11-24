@@ -3,6 +3,12 @@ package com.gmail.val59000mc.utils.packets;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -50,6 +56,36 @@ class OptionalPacketClassLoadingTest {
 		facade.getMethod("initializePacketSupport", boolean.class, boolean.class).invoke(null, false, false);
 		assertEquals(false, facade.getMethod("hasNickNameSupport").invoke(null));
 		facade.getMethod("shutdownPacketSupport").invoke(null);
+	}
+
+	@Test
+	void automaticPacketEventsFailureLogsInfoWithoutThrowable() throws Exception {
+		List<LogRecord> records = new ArrayList<>();
+		Logger logger = Logger.getLogger("com.gmail.val59000mc.utils.ProtocolUtils");
+		Handler capture = new Handler() {
+			@Override
+			public void publish(LogRecord record) {
+				records.add(record);
+			}
+
+			@Override
+			public void flush() {}
+
+			@Override
+			public void close() {}
+		};
+		logger.addHandler(capture);
+		try {
+			Class<?> facade = Class.forName("com.gmail.val59000mc.utils.ProtocolUtils", true, new WithoutPacketPlugins());
+			facade.getMethod("initializePacketSupport", boolean.class, boolean.class).invoke(null, true, false);
+			assertEquals(1, records.size());
+			assertEquals(Level.INFO, records.getFirst().getLevel());
+			assertNull(records.getFirst().getThrown());
+			assertTrue(records.getFirst().getMessage().contains("trying ProtocolLib"));
+			facade.getMethod("shutdownPacketSupport").invoke(null);
+		} finally {
+			logger.removeHandler(capture);
+		}
 	}
 
 	@Test

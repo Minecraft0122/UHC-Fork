@@ -24,7 +24,10 @@ public class ProtocolUtils {
 	private static final NicknamePacketSupport PACKET_SUPPORT = new NicknamePacketSupport(
 			() -> PacketEventsNicknameListener.register(NICKNAMES::get),
 			() -> ProtocolLibNicknameListener.register(NICKNAMES::get),
-			(name, error) -> LOGGER.log(Level.WARNING, name + " nickname integration failed", error));
+			(name, error) -> LOGGER.log(Level.WARNING, name + " nickname integration failed", error),
+			(name, error) -> LOGGER.info(name + " nickname integration unavailable ("
+					+ error.getClass().getSimpleName() + ": " + error.getMessage()
+					+ "); trying ProtocolLib because packet-backend=auto."));
 
 	public static void initializePacketSupport(boolean packetEventsEnabled, boolean protocolLibEnabled) {
 		initializePacketSupport(Mode.AUTO, packetEventsEnabled, protocolLibEnabled);
@@ -33,7 +36,11 @@ public class ProtocolUtils {
 	public static void initializePacketSupport(Mode mode, boolean packetEventsEnabled, boolean protocolLibEnabled) {
 		PACKET_SUPPORT.start(mode, packetEventsEnabled, protocolLibEnabled);
 		if (PACKET_SUPPORT.isAvailable()) {
-			LOGGER.info("Nickname packet backend: " + PACKET_SUPPORT.getBackend());
+			if (mode == Mode.AUTO && "ProtocolLib".equals(PACKET_SUPPORT.getBackend())) {
+				LOGGER.info("PacketEvents unavailable; automatically selected ProtocolLib for nickname packets.");
+			} else {
+				LOGGER.info("Nickname packet backend: " + PACKET_SUPPORT.getBackend());
+			}
 		}
 	}
 

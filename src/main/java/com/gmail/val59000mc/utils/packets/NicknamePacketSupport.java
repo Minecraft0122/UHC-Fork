@@ -45,15 +45,22 @@ public final class NicknamePacketSupport {
 	private final Supplier<Runnable> packetEvents;
 	private final Supplier<Runnable> protocolLib;
 	private final BiConsumer<String, Throwable> onFailure;
+	private final BiConsumer<String, Throwable> onFallback;
 	private Runnable unregister;
 	private String backend;
 	private Mode mode;
 
 	public NicknamePacketSupport(Supplier<Runnable> packetEvents, Supplier<Runnable> protocolLib,
 			BiConsumer<String, Throwable> onFailure) {
+		this(packetEvents, protocolLib, onFailure, onFailure);
+	}
+
+	public NicknamePacketSupport(Supplier<Runnable> packetEvents, Supplier<Runnable> protocolLib,
+			BiConsumer<String, Throwable> onFailure, BiConsumer<String, Throwable> onFallback) {
 		this.packetEvents = packetEvents;
 		this.protocolLib = protocolLib;
 		this.onFailure = onFailure;
+		this.onFallback = onFallback;
 	}
 
 	public void start(boolean packetEventsEnabled, boolean protocolLibEnabled) {
@@ -87,7 +94,11 @@ public final class NicknamePacketSupport {
 			backend = name;
 			return true;
 		} catch (RuntimeException | LinkageError e) {
-			onFailure.accept(name, e);
+			if (mode == Mode.AUTO && name.equals("PacketEvents")) {
+				onFallback.accept(name, e);
+			} else {
+				onFailure.accept(name, e);
+			}
 			return false;
 		}
 	}

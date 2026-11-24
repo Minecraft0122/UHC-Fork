@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- Log automatic PacketEvents-to-ProtocolLib fallback as an informational notice without an exception stack trace; retain warnings for explicitly selected backends and failed ProtocolLib integration.
+
 ## [2.0.3] - 2026-11-23
 
 ### Features

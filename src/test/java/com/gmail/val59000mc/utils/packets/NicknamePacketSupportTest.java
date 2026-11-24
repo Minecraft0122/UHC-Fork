@@ -15,6 +15,44 @@ class NicknamePacketSupportTest {
 
 	private final List<String> calls = new ArrayList<>();
 
+	@Test
+	void autoFallbackUsesNoticeCallbackAcrossTwoStageInitialization() {
+		var support = new NicknamePacketSupport(
+				() -> { throw new IllegalStateException("PacketEvents version unsupported"); },
+				backend("ProtocolLib"),
+				(name, error) -> calls.add("warning " + name),
+				(name, error) -> calls.add("notice " + name));
+		support.start(Mode.AUTO, true, false);
+		assertFalse(support.isAvailable());
+		support.start(Mode.AUTO, false, true);
+		assertEquals("ProtocolLib", support.getBackend());
+		assertEquals(List.of("notice PacketEvents", "register ProtocolLib"), calls);
+	}
+
+	@Test
+	void explicitlySelectedPacketEventsFailureStillUsesWarningCallback() {
+		var support = new NicknamePacketSupport(
+				() -> { throw new IllegalStateException("PacketEvents version unsupported"); },
+				backend("ProtocolLib"),
+				(name, error) -> calls.add("warning " + name),
+				(name, error) -> calls.add("notice " + name));
+		support.start(Mode.PACKET_EVENTS, true, true);
+		assertFalse(support.isAvailable());
+		assertEquals(List.of("warning PacketEvents"), calls);
+	}
+
+	@Test
+	void failedProtocolLibFallbackStillUsesWarningCallback() {
+		var support = new NicknamePacketSupport(
+				() -> { throw new NoClassDefFoundError("PacketEvents API"); },
+				() -> { throw new NoSuchMethodError("ProtocolLib API"); },
+				(name, error) -> calls.add("warning " + name),
+				(name, error) -> calls.add("notice " + name));
+		support.start(Mode.AUTO, true, true);
+		assertFalse(support.isAvailable());
+		assertEquals(List.of("notice PacketEvents", "warning ProtocolLib"), calls);
+	}
+
 	@ParameterizedTest
 	@CsvSource({
 			"auto, true, true, PacketEvents", "auto, true, false, PacketEvents",
