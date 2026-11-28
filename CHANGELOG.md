@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [2.1.0] - 2026-11-28
+
 ### Compatibility
 
 - Compile against Paper 26.3 with Java 25; replace the removed Commons Lang 2 imports.
