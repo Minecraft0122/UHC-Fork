@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.listeners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.game.GameManager;
 import com.gmail.val59000mc.game.handlers.PlayerDeathHandler;
@@ -32,7 +34,7 @@ public class PlayerDeathListener implements Listener {
 		UhcPlayer uhcPlayer = pm.getUhcPlayer(event.getPlayer());
 
 		if(uhcPlayer.getState().equals(PlayerState.DEAD)){
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), () -> pm.setPlayerSpectateAtLobby(uhcPlayer), 1);
+			Scheduler.entityLater(event.getPlayer(), () -> pm.setPlayerSpectateAtLobby(uhcPlayer), 1);
 		}
 	}
 

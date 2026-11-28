@@ -1,5 +1,7 @@
 package com.gmail.val59000mc;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -41,11 +43,17 @@ public class UhcCore extends JavaPlugin{
 		gameManager = new GameManager();
 
 		gameManager.loadConfig();
+		if (Scheduler.isFolia() && gameManager.getConfig().get(MainConfig.ENABLE_UHC)
+			&& !gameManager.getConfig().get(MainConfig.FOLIA_USE_LOADED_WORLDS)) {
+			LOGGER.severe("Folia requires existing loaded worlds. Configure folia.worlds and set folia.use-loaded-worlds: true before enabling UHC.");
+			getServer().getPluginManager().disablePlugin(this);
+			return;
+		}
 		loadNmsAdapter();
 		versionAdapterLoader = VersionAdapterLoader.loadAll(getClassLoader());
 		registerApi();
 		if (gameManager.getConfig().get(MainConfig.ENABLE_UHC)) {
-			Bukkit.getScheduler().runTaskLater(this, () -> gameManager.loadNewGame(), 1);
+			Scheduler.runTaskLater(this, () -> gameManager.loadNewGame(), 1);
 			if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
 				new UhcCorePlaceholderExpansion(pl).register();
 			}
@@ -56,6 +64,7 @@ public class UhcCore extends JavaPlugin{
 
 	@Override
 	public void onDisable() {
+		Scheduler.cancelAll(this);
 		ProtocolUtils.shutdownPacketSupport();
 		if (api != null) {
 			if (gameManager != null && gameManager.isGameRunning()) {

@@ -13,7 +13,7 @@ import com.gmail.val59000mc.utils.NMSUtils;
 import com.gmail.val59000mc.utils.OreType;
 import com.gmail.val59000mc.utils.UniversalMaterial;
 
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -44,8 +44,8 @@ public class ScenarioManager {
 	private final Map<Scenario, ScenarioListener> enabledScenarios;
 
 	public ScenarioManager(){
-		registeredScenarios = new ArrayList<>();
-		enabledScenarios = new HashMap<>();
+		registeredScenarios = new java.util.concurrent.CopyOnWriteArrayList<>();
+		enabledScenarios = java.util.Collections.synchronizedMap(new HashMap<>());
 		Collections.addAll(registeredScenarios, Scenario.BUILD_IN_SCENARIOS);
 	}
 
@@ -91,10 +91,14 @@ public class ScenarioManager {
 	 * Used to activate an scenario.
 	 * @param scenario Scenario to activate.
 	 */
-	public void enableScenario(Scenario scenario){
+	public synchronized void enableScenario(Scenario scenario){
 		Validate.isTrue(isRegistered(scenario), "The specified scenario ("+scenario.getKey()+") is not registered!");
 
 		if (isEnabled(scenario)){
+			return;
+		}
+		if (com.gmail.val59000mc.utils.Scheduler.isFolia() && scenario == Scenario.TEAM_INVENTORY) {
+			LOGGER.warning("TeamInventory is unavailable on Folia: one live inventory cannot be shared safely by players in different regions.");
 			return;
 		}
 
@@ -126,7 +130,7 @@ public class ScenarioManager {
 	 * Used to deactivate an scenario.
 	 * @param scenario Scenario to deactivate.
 	 */
-	public void disableScenario(Scenario scenario){
+	public synchronized void disableScenario(Scenario scenario){
 		Validate.isTrue(isRegistered(scenario), "The specified scenario is not registered!");
 
 		ScenarioListener scenarioListener = enabledScenarios.get(scenario);
@@ -143,7 +147,7 @@ public class ScenarioManager {
 	 * @param scenario The scenario to toggle.
 	 * @return Returns true if the scenario got enabled, false when disabled.
 	 */
-	public boolean toggleScenario(Scenario scenario){
+	public synchronized boolean toggleScenario(Scenario scenario){
 		if (isEnabled(scenario)){
 			disableScenario(scenario);
 			return false;
@@ -201,7 +205,7 @@ public class ScenarioManager {
 	 * @return Returns {@link Set} of scenarios.
 	 */
 	public synchronized Set<Scenario> getEnabledScenarios(){
-		return enabledScenarios.keySet();
+		synchronized (enabledScenarios) { return Collections.unmodifiableSet(new HashSet<>(enabledScenarios.keySet())); }
 	}
 
 	/**

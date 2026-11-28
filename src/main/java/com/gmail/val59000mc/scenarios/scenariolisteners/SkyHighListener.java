@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.scenarios.scenariolisteners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.events.UhcStartedEvent;
 import com.gmail.val59000mc.exceptions.UhcPlayerNotOnlineException;
@@ -31,7 +33,7 @@ public class SkyHighListener extends ScenarioListener{
 
 	@EventHandler
 	public void onGameStarted(UhcStartedEvent e){
-		taskId = Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), new SkyHighTask(this), delay*TimeUtils.SECOND_TICKS);
+		taskId = Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), new SkyHighTask(this), delay*TimeUtils.SECOND_TICKS);
 	}
 
 	@Override
@@ -43,7 +45,7 @@ public class SkyHighListener extends ScenarioListener{
 			if (timeUntilFirstRun < 0){
 				timeUntilFirstRun = 0;
 			}
-			taskId = Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), new SkyHighTask(this), timeUntilFirstRun*TimeUtils.SECOND_TICKS);
+			taskId = Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), new SkyHighTask(this), timeUntilFirstRun*TimeUtils.SECOND_TICKS);
 		}
 	}
 
@@ -51,7 +53,7 @@ public class SkyHighListener extends ScenarioListener{
 	public void onDisable() {
 		// stop task
 		if (taskId != -1) {
-			Bukkit.getScheduler().cancelTask(taskId);
+			Scheduler.cancelTask(taskId);
 		}
 	}
 
@@ -70,16 +72,18 @@ public class SkyHighListener extends ScenarioListener{
 				if (uhcPlayer.getState() == PlayerState.PLAYING) {
 					try {
 						Player player = uhcPlayer.getPlayer();
-						if (player.getLocation().getBlockY() < listener.yLayer) {
+						Scheduler.entity(player, () -> {
+						if (uhcPlayer.isPlaying() && player.getLocation().getBlockY() < listener.yLayer) {
 							player.sendMessage(Lang.SCENARIO_SKYHIGH_DAMAGE);
 							UhcPlayer.damageIrreducible(player, 1);
 						}
+						});
 					} catch (UhcPlayerNotOnlineException ignored) {
 						// Shouldn't happen
 					}
 				}
 			}
-			listener.taskId = Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), this, listener.period*TimeUtils.SECOND_TICKS);
+			listener.taskId = Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), this, listener.period*TimeUtils.SECOND_TICKS);
 		}
 
 	}

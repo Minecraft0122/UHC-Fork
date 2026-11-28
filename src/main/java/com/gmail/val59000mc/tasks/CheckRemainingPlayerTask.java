@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.game.GameManager;
 import com.gmail.val59000mc.game.GameState;
@@ -20,7 +22,7 @@ public class CheckRemainingPlayerTask implements Runnable{
 		GameState state = gameManager.getGameState();
 
 		if(state.equals(GameState.PLAYING) || state.equals(GameState.DEATHMATCH)) {
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, 40);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), this, 40);
 		}
 	}
 

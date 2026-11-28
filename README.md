@@ -1,6 +1,6 @@
 # UHC-Fork
 
-UHC-Fork is a Minecraft 26.1.2-focused fork of UhcCore. The in-game plugin
+UHC-Fork is a Minecraft 26.3-focused fork of UhcCore. The in-game plugin
 name, commands, configuration folder, and Java package names are still UhcCore
 for compatibility with existing servers and addons.
 
@@ -53,11 +53,8 @@ fork has diverged for latest-version support and addon API work.
 
 ## Setup guide
 
-UhcCore can be run on a Spigot-based Minecraft server such as
-[Spigot](https://www.spigotmc.org) or [Paper](https://papermc.io) for
-Minecraft 26.1.2. Java 25 is required. Note that the plugin is incompatible
-with world management plugins such as MultiWorld or Multiverse, so you will
-need to run it on a standalone server.
+UhcCore targets Paper 26.3 and Java 25. Folia 26.3 uses a separate world and
+scheduling mode described below. Use a dedicated UHC server.
 
 **Setup steps**
 
@@ -71,6 +68,44 @@ need to run it on a standalone server.
 After running the plugin for the first time, configuration files will be
 generated in the `plugins/UhcCore/` directory. Changes can be taken into
 effect by restarting the server.
+
+### Folia 26.3
+
+Folia mode uses region/entity schedulers and asynchronous teleports. Match
+startup waits for world/lobby preparation and successful player teleports.
+Install PacketEvents 2.14.0+ for the Folia sidebar, health display and team
+nametags. Without it, these displays are unavailable; core match logic still
+runs. `packet-backend` continues to choose the nickname integration only.
+
+Folia does not support dynamic world loading/unloading. Before enabling UHC,
+configure worlds that the server already loads at startup, then opt in:
+
+```yaml
+folia:
+  use-loaded-worlds: true
+  worlds:
+    normal: world
+    nether: world_nether
+    the-end: world_the_end
+```
+
+UHC changes rules, borders and lobby blocks in these worlds, but preserves
+world/player files on Folia. To rotate or reset maps, stop the server and
+replace the world files before the next startup. Missing worlds or mismatched
+dimensions prevent match initialization.
+
+Folia currently uses the glass lobby and center deathmatch instead of
+WorldEdit schematics. Underground-nether schematics and ocean-biome replacement
+must be prepared externally before startup. TeamInventory is unavailable on
+Folia because sharing one live Bukkit inventory across independent regions is
+unsafe. Timber, VeinMiner and leaf decay stay within the executing region;
+blocks across a region boundary may require another player action.
+
+The automated checks cover scheduling ownership, rejected/retired entity
+teleports, chunk-load failures, and waiting for teleport completion. A local
+Folia 26.3 smoke run validates pre-generation, lobby preparation and reaching
+the waiting state. A full multiplayer match and every scenario/dependency
+combination still require in-game verification.
 
 Make sure to read [the FAQ][faq] if you're having trouble, or you can also
 ask for help on [the Discord server][discord].

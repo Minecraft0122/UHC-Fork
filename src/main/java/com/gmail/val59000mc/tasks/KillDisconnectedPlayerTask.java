@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.exceptions.UhcPlayerDoesNotExistException;
 import com.gmail.val59000mc.game.GameManager;
@@ -79,7 +81,7 @@ public class KillDisconnectedPlayerTask implements Runnable{
 			}
 		}else{
 			timeLeft-=5;
-			Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), this, 100);
+			Scheduler.regionLater(location, this, 100);
 		}
 	}
 

@@ -5,6 +5,7 @@ authors: [val59000mc, Mezy, zerodind]
 main: com.gmail.val59000mc.UhcCore
 softdepend: [WorldEdit, Vault, packetevents, ProtocolLib, PlaceholderAPI, Chunky]
 api-version: 26.1.2
+folia-supported: true
 commands:
   uhccore:
     description: "Type '/uhccore help' to see a list of commands"

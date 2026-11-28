@@ -21,15 +21,15 @@ import java.util.stream.Collectors;
 public class UhcTeam {
 
 	private final List<UhcPlayer> members;
-	private boolean readyToStart;
-	private Location startingLocation;
+	private volatile boolean readyToStart;
+	private volatile Location startingLocation;
 	private final int teamNumber;
-	private String teamName;
-	private ChatColor color;
+	private volatile String teamName;
+	private volatile ChatColor color;
 	private final Inventory teamInventory;
 
 	public UhcTeam() {
-		members = new ArrayList<>();
+		members = new java.util.concurrent.CopyOnWriteArrayList<>();
 		readyToStart = false;
 		teamNumber = GameManager.getGameManager().getTeamManager().getNewTeamNumber();
 		teamName = "Team " + teamNumber;
@@ -196,7 +196,7 @@ public class UhcTeam {
 			uhcPlayer.sendMessage(Lang.ITEMS_REGEN_HEAD_ACTION);
 			try{
 				Player p = uhcPlayer.getPlayer();
-				p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION,100,doubleRegen?2:1));
+				com.gmail.val59000mc.utils.Scheduler.entity(p, () -> p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION,100,doubleRegen?2:1)));
 			} catch (UhcPlayerNotOnlineException ignored) {
 				// No regen for offline players
 			}

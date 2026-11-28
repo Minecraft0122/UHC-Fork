@@ -68,6 +68,10 @@ public final class UHCWeatherState {
 
 	public void applyTo(World world) {
 		Objects.requireNonNull(world, "world");
+		if (com.gmail.val59000mc.utils.Scheduler.isFolia() && !org.bukkit.Bukkit.isGlobalTickThread()) {
+			com.gmail.val59000mc.utils.Scheduler.global(() -> applyTo(world));
+			return;
+		}
 		world.setStorm(storm);
 		world.setThundering(thundering);
 		world.setWeatherDuration(weatherDuration);

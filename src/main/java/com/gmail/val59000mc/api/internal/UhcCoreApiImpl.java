@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.api.internal;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.api.UHCAddon;
 import com.gmail.val59000mc.api.UhcCoreApi;
@@ -58,8 +60,8 @@ public final class UhcCoreApiImpl implements UhcCoreApi, Listener {
 		this.plugin = Objects.requireNonNull(plugin, "plugin");
 		this.gameManager = Objects.requireNonNull(gameManager, "gameManager");
 		this.addons = ConcurrentHashMap.newKeySet();
-		this.weatherRestoreStates = new HashMap<>();
-		this.weatherRestoreTasks = new HashMap<>();
+		this.weatherRestoreStates = new java.util.concurrent.ConcurrentHashMap<>();
+		this.weatherRestoreTasks = new java.util.concurrent.ConcurrentHashMap<>();
 	}
 
 	@Override
@@ -308,7 +310,7 @@ public final class UhcCoreApiImpl implements UhcCoreApi, Listener {
 		UUID worldId = world.getUID();
 		cancelWeatherRestoreTask(worldId);
 		if (durationTicks > 0) {
-			int taskId = Bukkit.getScheduler().runTaskLater(plugin, () -> releaseWeatherControl(world, true), durationTicks).getTaskId();
+			int taskId = Scheduler.scheduleSyncDelayedTask(plugin, () -> releaseWeatherControl(world, true), durationTicks);
 			weatherRestoreTasks.put(worldId, taskId);
 		}
 	}
@@ -510,7 +512,7 @@ public final class UhcCoreApiImpl implements UhcCoreApi, Listener {
 	private void cancelWeatherRestoreTask(UUID worldId) {
 		Integer taskId = weatherRestoreTasks.remove(worldId);
 		if (taskId != null) {
-			Bukkit.getScheduler().cancelTask(taskId);
+			Scheduler.cancelTask(taskId);
 		}
 	}
 

@@ -38,7 +38,7 @@ public class FloodFill {
 						final Block neighbor = current.getRelative(dx, dy, dz);
 						final Vector neighborPos = new Vector(neighbor.getX(), neighbor.getY(), neighbor.getZ());
 						// If it's inside, mark as found and add to queue if not already found
-						if (isInside.test(neighbor) && found.add(neighborPos)) {
+						if ((!Scheduler.isFolia() || org.bukkit.Bukkit.isOwnedByCurrentRegion(neighbor.getLocation())) && isInside.test(neighbor) && found.add(neighborPos)) {
 							queue.add(neighbor);
 						}
 					}

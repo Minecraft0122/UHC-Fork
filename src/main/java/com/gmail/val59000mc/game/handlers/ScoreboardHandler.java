@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.game.handlers;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.exceptions.UhcPlayerNotOnlineException;
@@ -52,6 +54,12 @@ public class ScoreboardHandler {
 	}
 
 	public void setUpPlayerScoreboard(UhcPlayer uhcPlayer, Player bukkitPlayer) {
+		if (Scheduler.isFolia()) {
+			if (Bukkit.getPluginManager().isPluginEnabled("packetevents") && com.gmail.val59000mc.scoreboard.FoliaScoreboard.isAvailable()) {
+				Scheduler.entityLater(bukkitPlayer, new com.gmail.val59000mc.scoreboard.FoliaScoreboard(uhcPlayer, bukkitPlayer, this), 1);
+			} else LOGGER.warning("Folia scoreboard requires initialized PacketEvents 2.14.0+; install PacketEvents to enable sidebar, health and team nametags.");
+			return;
+		}
 
 		Scoreboard scoreboard = Bukkit.getScoreboardManager().getNewScoreboard();
 		uhcPlayer.setScoreboard(scoreboard);
@@ -89,7 +97,7 @@ public class ScoreboardHandler {
 
 		updatePlayerOnTab(uhcPlayer);
 
-		Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(),new UpdateScoreboardTask(this, uhcPlayer),1L);
+		Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(),new UpdateScoreboardTask(this, uhcPlayer),1L);
 	}
 
 	private void setFriendEnemyTeams(UhcPlayer scoreboardPlayer, PlayerManager pm, Scoreboard scoreboard, boolean disableEnemyNameTags, Objective healthTab, Objective healthBelowName) {
@@ -198,6 +206,10 @@ public class ScoreboardHandler {
 	 * @param uhcPlayer the player to update on the tab list
 	 */
 	public void updatePlayerOnTab(UhcPlayer uhcPlayer) {
+		if (Scheduler.isFolia()) {
+			if (config.get(MainConfig.CHANGE_DISPLAY_NAMES)) uhcPlayer.withPlayer(player -> player.setDisplayName(uhcPlayer.getDisplayName()));
+			return; // Packet scoreboards refresh on each viewer's owning region.
+		}
 		for (UhcPlayer scoreboardOwner : gameManager.getPlayerManager().getPlayersList()) {
 			if (config.get(MainConfig.TEAM_COLORS)) {
 				updatePlayerOnColoredTab(uhcPlayer, scoreboardOwner);

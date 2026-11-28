@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.game;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.commands.*;
 import com.gmail.val59000mc.configuration.Dependencies;
@@ -35,7 +37,7 @@ import com.gmail.val59000mc.tasks.TimeBeforeDeathmatchTask;
 import com.gmail.val59000mc.utils.*;
 import com.gmail.val59000mc.versionadapters.adapters.ChunkyPreGenerator;
 
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.*;
 import org.bukkit.World.Environment;
 import org.bukkit.command.CommandExecutor;
@@ -74,14 +76,14 @@ public class GameManager{
 	private final DeathmatchHandler deathmatchHandler;
 	private final PlayerDeathHandler playerDeathHandler;
 
-	private GameState gameState;
-	private boolean pvp;
-	private boolean gameIsEnding;
-	private boolean gamePaused;
-	private int episodeNumber;
+	private volatile GameState gameState;
+	private volatile boolean pvp;
+	private volatile boolean gameIsEnding;
+	private volatile boolean gamePaused;
+	private volatile int episodeNumber;
 	private long remainingTime;
 	private long elapsedTime;
-	private long gameStartTimeMillis;
+	private volatile long gameStartTimeMillis;
 
 	static{
 		gameManager = null;
@@ -259,7 +261,7 @@ public class GameManager{
 				}
 
 				CompletableFuture.allOf(preGenerationTasks.stream().toArray(CompletableFuture[]::new))
-					.whenComplete((ignored, throwable) -> Bukkit.getScheduler().runTask(UhcCore.getPlugin(), () -> {
+					.whenComplete((ignored, throwable) -> Scheduler.runTask(UhcCore.getPlugin(), () -> {
 						if (throwable != null) {
 							LOGGER.log(Level.WARNING, "Chunk pre-generation did not complete cleanly; continuing", throwable);
 						}
@@ -275,7 +277,16 @@ public class GameManager{
 	}
 
 	public void startWaitingPlayers() {
-		mapLoader.prepareWorlds();
+		mapLoader.prepareWorldsAsync().whenComplete((ignored, error) -> Scheduler.global(() -> {
+			if (error != null) {
+				LOGGER.log(Level.SEVERE, "World preparation failed; UHC will not admit players", error);
+				return;
+			}
+			finishWaitingPlayers();
+		}));
+	}
+
+	private void finishWaitingPlayers() {
 
 		setPvp(false);
 		setGameState(GameState.WAITING);
@@ -284,10 +295,12 @@ public class GameManager{
 		scenarioManager.loadDefaultScenarios(config);
 
 		LOGGER.info("Players are now allowed to join");
-		Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), new PreStartTask(this),0);
+		Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), new PreStartTask(this),0);
 	}
 
 	public void startGame() {
+		if (Scheduler.isFolia() && !Bukkit.isGlobalTickThread()) { Scheduler.global(() -> startGame()); return; }
+
 		setGameState(GameState.STARTING);
 
 		// scenario voting
@@ -311,23 +324,23 @@ public class GameManager{
 		mapLoader.setWorldsStartGame();
 
 		playerManager.startWatchPlayerPlayingTask();
-		Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), new ElapsedTimeTask(this, customEventHandler));
-		Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), new EnablePVPTask(this));
+		Scheduler.runTask(UhcCore.getPlugin(), new ElapsedTimeTask(this, customEventHandler));
+		Scheduler.runTask(UhcCore.getPlugin(), new EnablePVPTask(this));
 
 		if (config.get(MainConfig.ENABLE_EPISODE_MARKERS)){
-			Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), new EpisodeMarkersTask(this));
+			Scheduler.runTask(UhcCore.getPlugin(), new EpisodeMarkersTask(this));
 		}
 
 		if(config.get(MainConfig.ENABLE_DEATHMATCH)){
-			Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), new TimeBeforeDeathmatchTask(this, deathmatchHandler));
+			Scheduler.runTask(UhcCore.getPlugin(), new TimeBeforeDeathmatchTask(this, deathmatchHandler));
 		}
 
 		if (config.get(MainConfig.ENABLE_DAY_NIGHT_CYCLE) && config.get(MainConfig.TIME_BEFORE_PERMANENT_DAY) != -1){
-			Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), new EnablePermanentDayTask(mapLoader), config.get(MainConfig.TIME_BEFORE_PERMANENT_DAY)*20);
+			Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), new EnablePermanentDayTask(mapLoader), config.get(MainConfig.TIME_BEFORE_PERMANENT_DAY)*20);
 		}
 
 		if (config.get(MainConfig.ENABLE_FINAL_HEAL)){
-			Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), new FinalHealTask(this, playerManager), config.get(MainConfig.FINAL_HEAL_DELAY)*20);
+			Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), new FinalHealTask(this, playerManager), config.get(MainConfig.FINAL_HEAL_DELAY)*20);
 		}
 
 		Bukkit.getPluginManager().callEvent(new UHCGameStartEvent(UhcCore.getPlugin().getApi(), gameStartTimeMillis));
@@ -446,6 +459,8 @@ public class GameManager{
 	}
 
 	public void endGame() {
+		if (Scheduler.isFolia() && !Bukkit.isGlobalTickThread()) { Scheduler.global(() -> endGame()); return; }
+
 		if(gameState.equals(GameState.PLAYING) || gameState.equals(GameState.DEATHMATCH)){
 			setGameState(GameState.ENDED);
 			pvp = false;
@@ -455,7 +470,7 @@ public class GameManager{
 			playerManager.playSoundToAll(UniversalSound.ENDERDRAGON_GROWL.getSound(), 1, 2);
 			Set<UhcPlayer> winners = playerManager.setAllPlayersEndGame();
 			Bukkit.getPluginManager().callEvent(new UHCGameEndEvent(UhcCore.getPlugin().getApi(), winners));
-			Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), new StopRestartTask(),20);
+			Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), new StopRestartTask(),20);
 		}
 	}
 

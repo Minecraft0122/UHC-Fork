@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.scenarios.scenariolisteners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.languages.Lang;
 import com.gmail.val59000mc.scenarios.Option;
@@ -37,7 +39,7 @@ public class TimebombListener extends ScenarioListener{
 		e.getDrops().removeAll(e.getDrops());
 
 		TimebombTask timebombTask = new TimebombTask(drops, p.getLocation().getBlock().getLocation(), p.getName(), delay, (float) explosionPower);
-		Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), timebombTask,1L);
+		Scheduler.regionLater(p.getLocation(), timebombTask,1L);
 	}
 
 	public static class TimebombTask implements Runnable{
@@ -69,7 +71,7 @@ public class TimebombListener extends ScenarioListener{
 			if (timeLeft > 0){
 				armorStand.setCustomName(ChatColor.GOLD + "" + timeLeft);
 				timeLeft--;
-				Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(),this,20L);
+				Scheduler.regionLater(loc, this,20L);
 			}else{
 				armorStand.remove();
 				block1.setType(Material.AIR);

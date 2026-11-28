@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Compatibility
+
+- Compile against Paper 26.3 with Java 25; replace the removed Commons Lang 2 imports.
+- Add Folia global, entity, region and asynchronous scheduling, owner-safe UI follow-ups and asynchronous teleports.
+- Await region-safe spawn searches, lobby preparation and successful player initialization before starting the match.
+- Add explicit Folia configuration for existing loaded worlds; preserve world/player files and document restart-based map rotation.
+- Use PacketEvents scoreboards on Folia, bypassing the unsupported Bukkit scoreboard API.
+- Guard unsupported Folia world/schematic features and shared TeamInventory; keep block flood scans within the owning region.
+
+
 ### Improvements
 
 - Log automatic PacketEvents-to-ProtocolLib fallback as an informational notice without an exception stack trace; retain warnings for explicitly selected backends and failed ProtocolLib integration.

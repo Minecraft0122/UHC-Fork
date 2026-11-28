@@ -1,7 +1,7 @@
 package com.gmail.val59000mc.customitems;
 
 import com.gmail.val59000mc.configuration.MainConfig;
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 

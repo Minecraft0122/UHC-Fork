@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.listeners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.api.UhcCoreApi;
 import com.gmail.val59000mc.configuration.LootConfiguration;
@@ -191,7 +193,7 @@ public class BlockListener implements Listener{
 			List<ItemStack> finalDrops = drops;
 			int finalExperience = experience;
 			// Add apple to drops
-			Bukkit.getScheduler().runTask(UhcCore.getPlugin(),
+			Scheduler.region(block.getLocation(),
 				() -> {
 					Location dropLocation = block.getLocation().add(.5, .5, .5);
 					finalDrops.forEach(item -> block.getWorld().dropItem(dropLocation, item));

@@ -7,6 +7,18 @@ import org.bukkit.block.Block;
 
 public class Lobby extends Schematic {
 
+	public java.util.concurrent.CompletableFuture<Void> buildAsync() {
+		if (!com.gmail.val59000mc.utils.Scheduler.isFolia()) {
+			build();
+			return java.util.concurrent.CompletableFuture.completedFuture(null);
+		}
+		Location origin = getLocation();
+		return com.gmail.val59000mc.utils.Scheduler.blocks(origin.clone().add(-10, -1, -10), origin.clone().add(10, 5, 10), block -> {
+			int x = block.getX() - origin.getBlockX(), y = block.getY() - origin.getBlockY(), z = block.getZ() - origin.getBlockZ();
+			block.setType(Math.abs(x) == 10 || Math.abs(z) == 10 || y == -1 || y == 5 ? Material.GLASS : Material.AIR);
+		});
+	}
+
 	private static final String SCHEMATIC_NAME = "lobby";
 
 	private int width, length, height;
@@ -58,6 +70,11 @@ public class Lobby extends Schematic {
 	}
 
 	public void destroyBoundingBox(){
+		if (com.gmail.val59000mc.utils.Scheduler.isFolia()) {
+			com.gmail.val59000mc.utils.Scheduler.blocks(getLocation().clone().add(-length, -height, -width),
+				getLocation().clone().add(length, height, width), block -> block.setType(Material.AIR));
+			return;
+		}
 		int lobbyX = getLocation().getBlockX(), lobbyY = getLocation().getBlockY(), lobbyZ = getLocation().getBlockZ();
 
 		World world = getLocation().getWorld();

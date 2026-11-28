@@ -20,7 +20,9 @@ public class BlocksToTeamLeader extends Placeholder {
 		UhcPlayer teamMember = uhcPlayer.getTeam().getLeader();
 
 		try {
-			int distance = ((Double) teamMember.getPlayer().getLocation().distance(player.getLocation())).intValue();
+			org.bukkit.Location location = teamMember.getPlayer().getLocation();
+			if (!java.util.Objects.equals(location.getWorld(), player.getWorld())) return "?";
+			int distance = (int) location.distance(player.getLocation());
 			return String.valueOf(distance);
 		} catch (UhcPlayerNotOnlineException ignored) {
 			return "?";

@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.customitems;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.exceptions.UhcPlayerNotOnlineException;
 import com.gmail.val59000mc.languages.Lang;
@@ -34,12 +36,12 @@ public class ReviveItemCraftListener implements Craft.OnCraftListener {
 
 		uhcPlayer.sendMessage(Lang.ITEMS_REVIVE_SUCCESS.replace("%player%", revivePlayer.getName()));
 
-		Bukkit.getScheduler().runTask(UhcCore.getPlugin(), () -> {
+		uhcPlayer.withPlayer(player -> {
 			try {
-				Player player = uhcPlayer.getPlayer();
+
 				player.setItemOnCursor(null);
 				player.closeInventory();
-			}catch (UhcPlayerNotOnlineException ignored) {
+			}catch (RuntimeException ignored) {
 				// Player logged out mid-craft? Ignoring
 			}
 		});

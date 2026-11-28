@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.scenarios.scenariolisteners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Queue;
@@ -60,7 +62,7 @@ public class FastLeavesDecayListener extends ScenarioListener{
 	}
 
 	private void scheduleDecayNeighbors(Block block) {
-		Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), () -> decayNeighbors(block), timeDecay);
+		Scheduler.regionLater(block.getLocation(), () -> decayNeighbors(block), timeDecay);
 	}
 
 	private void decayNeighbors(Block block) {
@@ -69,6 +71,7 @@ public class FastLeavesDecayListener extends ScenarioListener{
 
 		for (BlockFace face : NEIGHBOURS) {
 			final Block relative = block.getRelative(face);
+			if (Scheduler.isFolia() && !Bukkit.isOwnedByCurrentRegion(relative.getLocation())) continue;
 
 			final boolean canDecay =
 				UniversalMaterial.isLeaves(relative.getType()) &&
@@ -104,6 +107,7 @@ public class FastLeavesDecayListener extends ScenarioListener{
 			for (BlockFace dir : NEIGHBOURS) {
 				final Block neighbor = current.getRelative(dir);
 
+				if (Scheduler.isFolia() && !Bukkit.isOwnedByCurrentRegion(neighbor.getLocation())) return true; // Preserve leaves when a connected region cannot be inspected.
 				if (UniversalMaterial.isLog(neighbor.getType())) {
 					return true; // Found a connected log
 				}

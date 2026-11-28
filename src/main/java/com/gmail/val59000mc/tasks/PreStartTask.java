@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.game.GameManager;
@@ -77,14 +79,14 @@ public class PreStartTask implements Runnable{
 				GameManager.getGameManager().startGame();
 			}
 			else{
-				Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, 20);
+				Scheduler.runTaskLater(UhcCore.getPlugin(), this, 20);
 			}
 		}else{
 			if(!pause && remainingTime < timeBeforeStart+1){
 				gameManager.broadcastInfoMessage(Lang.GAME_STARTING_CANCELLED);
 			}
 			remainingTime = timeBeforeStart+1;
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this,20);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), this,20);
 		}
 	}
 

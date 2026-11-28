@@ -3,7 +3,7 @@ package com.gmail.val59000mc.utils;
 import java.util.Arrays;
 import java.util.Optional;
 
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.Material;
 
 public enum OreType {

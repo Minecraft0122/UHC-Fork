@@ -12,8 +12,8 @@ def gitCommit = indraGit.commit()?.getName()
 def releaseVersion = findProperty("releaseVersion") ?: System.getenv("CI_COMMIT_TAG")
 version = releaseVersion ?: "beta-${gitCommit ?: "local"}"
 
-def supportedMinecraftVersion = "26.1.2"
-def spigotApiVersion = "${supportedMinecraftVersion}-R0.1-SNAPSHOT"
+def supportedMinecraftVersion = "26.3"
+def paperApiVersion = "26.3.build.264-stable"
 
 repositories {
 	mavenCentral()
@@ -36,6 +36,9 @@ repositories {
 		url = "https://repo.papermc.io/repository/maven-public/"
 		content {
 			includeGroup "io.papermc"
+			includeGroup "io.papermc.paper"
+			includeGroup "com.mojang"
+			includeGroup "net.md-5"
 		}
 	}
 	maven { // For UhcCore NMS
@@ -76,9 +79,9 @@ repositories {
 configurations.register("shadowJar")
 
 dependencies {
-	compileOnly "org.spigotmc:spigot-api:${spigotApiVersion}"
+	compileOnly "io.papermc.paper:paper-api:${paperApiVersion}"
 	compileOnly "com.google.code.findbugs:jsr305:3.0.2"
-	compileOnly "com.github.MilkBowl:VaultAPI:1.7"
+	compileOnly("com.github.MilkBowl:VaultAPI:1.7") { transitive = false }
 	compileOnly "me.clip:placeholderapi:2.11.5"
 	compileOnly "net.dmulloy2:ProtocolLib:5.4.0"
 	compileOnly "com.github.retrooper:packetevents-spigot:2.14.0"
@@ -89,7 +92,8 @@ dependencies {
 	shadowJar project(":version-adapters:chunky")
 	implementation "net.zerodind:uhccore-nms:1.1.2"
 	testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
-	testImplementation("org.spigotmc:spigot-api:" + spigotApiVersion)
+	testImplementation "org.mockito:mockito-core:5.25.0"
+	testImplementation "io.papermc.paper:paper-api:${paperApiVersion}"
 	testImplementation "com.github.retrooper:packetevents-spigot:2.14.0"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }

@@ -36,15 +36,15 @@ public class GoneFishingListener extends ScenarioListener{
 		for (UhcPlayer uhcPlayer : e.getPlayerManager().getOnlinePlayingPlayers()){
 			try {
 				// Give the rod
-				uhcPlayer.getPlayer().getInventory().addItem(rod);
+				uhcPlayer.withPlayer(owner -> owner.getInventory().addItem(rod));
 
 				if (infiniteEnchantsItems) {
 					// Give player 10000 xp levels
-					uhcPlayer.getPlayer().setLevel(10000);
+					uhcPlayer.withPlayer(owner -> owner.setLevel(10000));
 					// Give player 64 anvils
-					uhcPlayer.getPlayer().getInventory().addItem(anvils);
+					uhcPlayer.withPlayer(owner -> owner.getInventory().addItem(anvils));
 				}
-			} catch (UhcPlayerNotOnlineException ignored) {
+			} catch (RuntimeException ignored) {
 				// Shouldn't happen
 			}
 		}

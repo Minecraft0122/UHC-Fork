@@ -22,6 +22,23 @@ public class TeleportPlayersTask implements Runnable{
 		this.team = team;
 	}
 
+	public java.util.concurrent.CompletableFuture<Void> runAsync() {
+		java.util.List<java.util.concurrent.CompletableFuture<Void>> futures = new java.util.ArrayList<>();
+		for (UhcPlayer member : team.getMembers()) {
+			Player player = org.bukkit.Bukkit.getPlayer(member.getUuid());
+			if (player == null) continue;
+			member.freezePlayer(team.getStartingLocation());
+			futures.add(com.gmail.val59000mc.utils.Scheduler.teleport(player, team.getStartingLocation()).thenCompose(success -> {
+				if (!success) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("Teleport failed: " + member.getRealName()));
+				return com.gmail.val59000mc.utils.Scheduler.entityFuture(player, () -> {
+					gameManager.getPlayerManager().setPlayerStartPlaying(member);
+					member.setHasBeenTeleportedToLocation(true);
+				});
+			}));
+		}
+		return java.util.concurrent.CompletableFuture.allOf(futures.toArray(new java.util.concurrent.CompletableFuture[0]));
+	}
+
 	@Override
 	public void run() {
 

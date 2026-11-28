@@ -73,16 +73,16 @@ public class ProtocolUtils {
 	}
 
 	public static void setPlayerHeaderFooter(Player player, String header, String footer) {
-		player.setPlayerListHeaderFooter(header, footer);
+		Scheduler.entity(player, () -> player.setPlayerListHeaderFooter(header, footer));
 	}
 
 	private static void updatePlayer(Player player) {
 		for (Player viewer : player.getWorld().getPlayers()) {
-			viewer.hidePlayer(player);
+			Scheduler.entity(viewer, () -> viewer.hidePlayer(UhcCore.getPlugin(), player));
 		}
-		Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), () -> {
+		Scheduler.entityLater(player, () -> {
 			for (Player viewer : player.getWorld().getPlayers()) {
-				viewer.showPlayer(player);
+				Scheduler.entity(viewer, () -> viewer.showPlayer(UhcCore.getPlugin(), player));
 			}
 		}, 1);
 	}

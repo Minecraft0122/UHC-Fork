@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.game.GameManager;
@@ -27,7 +29,7 @@ public class EpisodeMarkersTask implements Runnable{
 		}
 		episodeNr ++;
 		gameManager.setEpisodeNumber(episodeNr);
-		Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, delay);
+		Scheduler.runTaskLater(UhcCore.getPlugin(), this, delay);
 	}
 
 }

@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.game.GameManager;
@@ -26,7 +28,7 @@ public class WorldBorderTask implements Runnable{
 			startMoving();
 		}else{
 			timeBeforeShrink--;
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, 20);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), this, 20);
 		}
 	}
 

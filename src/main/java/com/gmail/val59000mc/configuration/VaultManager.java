@@ -1,11 +1,13 @@
 package com.gmail.val59000mc.configuration;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import net.milkbowl.vault.economy.Economy;
 
 import java.util.logging.Logger;
 
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -53,7 +55,7 @@ public class VaultManager {
 
 		final OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(player.getUniqueId());
 
-		Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), () -> economy.depositPlayer(offlinePlayer, amount));
+		Scheduler.runTaskAsynchronously(UhcCore.getPlugin(), () -> economy.depositPlayer(offlinePlayer, amount));
 	}
 
 	public static void removeMoney(final Player player, final double amount){
@@ -68,7 +70,7 @@ public class VaultManager {
 			return;
 		}
 
-		Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), () -> economy.withdrawPlayer(player, amount));
+		Scheduler.runTaskAsynchronously(UhcCore.getPlugin(), () -> economy.withdrawPlayer(player, amount));
 	}
 
 }

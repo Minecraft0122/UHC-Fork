@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.game.handlers;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -73,7 +75,7 @@ public class PlayerDeathHandler {
 
 		if (!canContinueToSpectate) {
 			if (config.get(MainConfig.ENABLE_BUNGEE_SUPPORT)) {
-				Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), new TimeBeforeSendBungeeTask(playerManager, uhcPlayer, config.get(MainConfig.TIME_BEFORE_SEND_BUNGEE_AFTER_DEATH)));
+				Scheduler.runTaskAsynchronously(UhcCore.getPlugin(), new TimeBeforeSendBungeeTask(playerManager, uhcPlayer, config.get(MainConfig.TIME_BEFORE_SEND_BUNGEE_AFTER_DEATH)));
 			} else {
 				player.kickPlayer(Lang.DISPLAY_MESSAGE_PREFIX + " " + Lang.KICK_DEAD);
 			}

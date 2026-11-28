@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.game.handlers;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.exceptions.UhcPlayerNotOnlineException;
@@ -41,6 +43,8 @@ public class DeathmatchHandler {
 	}
 
 	public void startDeathmatch() {
+		if (Scheduler.isFolia() && !Bukkit.isGlobalTickThread()) { Scheduler.global(() -> startDeathmatch()); return; }
+
 		// DeathMatch can only be stated while GameState = Playing
 		if (gameManager.getGameState() != GameState.PLAYING){
 			return;
@@ -84,7 +88,7 @@ public class DeathmatchHandler {
 		mapLoader.setWorldBorder(arenaLocation.getWorld(), arenaLocation.getBlockX(), arenaLocation.getBlockZ(), arena.getMaxSize());
 
 		// Start Enable pvp task
-		Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), new StartDeathmatchTask(gameManager, false), 20);
+		Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), new StartDeathmatchTask(gameManager, false), 20);
 	}
 
 	private void startCenterDeathmatch() {
@@ -94,8 +98,24 @@ public class DeathmatchHandler {
 		// Teleport players
 		Location spectatingLocation = new Location(mapLoader.getUhcWorld(World.Environment.NORMAL), 0, 100, 0);
 		for (UhcTeam team : playerManager.listUhcTeams()) {
+			if (Scheduler.isFolia()) continue; // Folia awaits spawn/teleport futures below.
 			Location teleportSpot = LocationUtils.getRandomSpawnLocation(mapLoader.getUhcWorld(World.Environment.NORMAL), config.get(MainConfig.DEATHMATCH_START_SIZE));
 			teleportTeam(team, teleportSpot, spectatingLocation);
+		}
+
+		if (Scheduler.isFolia()) {
+			java.util.List<java.util.concurrent.CompletableFuture<Void>> moves = new java.util.ArrayList<>();
+			for (UhcTeam team : playerManager.listUhcTeams()) {
+				moves.add(LocationUtils.getRandomSpawnLocationAsync(spectatingLocation.getWorld(), config.get(MainConfig.DEATHMATCH_START_SIZE))
+					.thenCompose(spawn -> teleportTeamAsync(team, spawn, spectatingLocation)));
+			}
+			java.util.concurrent.CompletableFuture.allOf(moves.toArray(new java.util.concurrent.CompletableFuture[0]))
+				.whenComplete((ignored, error) -> Scheduler.global(() -> {
+					if (error != null) { LOGGER.log(java.util.logging.Level.SEVERE, "Deathmatch teleport failed; PVP remains disabled", error); return; }
+					mapLoader.setWorldBorder(spectatingLocation.getWorld(), 0, 0, 2 * config.get(MainConfig.DEATHMATCH_START_SIZE));
+					Scheduler.runTaskLater(UhcCore.getPlugin(), new StartDeathmatchTask(gameManager, true), 20);
+				}));
+			return;
 		}
 
 		// Shrink border to arena size
@@ -104,7 +124,24 @@ public class DeathmatchHandler {
 		mapLoader.setWorldBorder(mapLoader.getUhcWorld(World.Environment.NORMAL), 0, 0, borderStartSideLength);
 
 		// Start Enable pvp task
-		Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), new StartDeathmatchTask(gameManager, true), 20);
+		Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), new StartDeathmatchTask(gameManager, true), 20);
+	}
+
+	private java.util.concurrent.CompletableFuture<Void> teleportTeamAsync(UhcTeam team, Location spawn, Location spectate) {
+		java.util.List<java.util.concurrent.CompletableFuture<Boolean>> moves = new java.util.ArrayList<>();
+		for (UhcPlayer member : team.getMembers()) {
+			Player player = Bukkit.getPlayer(member.getUuid());
+			if (player == null) continue;
+			if (member.isPlaying()) {
+				member.freezePlayer(spawn);
+				member.withPlayer(owner -> owner.setGameMode(config.get(MainConfig.DEATHMATCH_ADVENTURE_MODE) ? GameMode.ADVENTURE : GameMode.SURVIVAL));
+			}
+			moves.add(Scheduler.teleport(player, member.isPlaying() ? spawn : spectate).thenApply(success -> {
+				if (!success) throw new IllegalStateException("Deathmatch teleport failed: " + member.getRealName());
+				return success;
+			}));
+		}
+		return java.util.concurrent.CompletableFuture.allOf(moves.toArray(new java.util.concurrent.CompletableFuture[0]));
 	}
 
 	private void teleportTeam(UhcTeam team, Location spawnLocation, Location spectateLocation) {
@@ -126,7 +163,7 @@ public class DeathmatchHandler {
 				player.freezePlayer(spawnLocation);
 				UhcPlayer.teleport(bukkitPlayer, LocationUtils.withSameDirection(spawnLocation, bukkitPlayer));
 			} else {
-				bukkitPlayer.teleport(LocationUtils.withSameDirection(spectateLocation, bukkitPlayer));
+				Scheduler.teleport(bukkitPlayer, LocationUtils.withSameDirection(spectateLocation, bukkitPlayer));
 			}
 		}
 	}

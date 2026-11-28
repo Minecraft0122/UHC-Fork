@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.scenarios.scenariolisteners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.scenarios.Option;
 import com.gmail.val59000mc.scenarios.ScenarioListener;
@@ -23,7 +25,7 @@ public class FastSmeltingListener extends ScenarioListener{
 
 		Block block = e.getBlock();
 
-		Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), new Runnable() {
+		Scheduler.regionLater(block.getLocation(), new Runnable() {
 			@Override
 			public void run() {
 				// If the furnace is broken stop task.
@@ -40,7 +42,7 @@ public class FastSmeltingListener extends ScenarioListener{
 
 				// If no item is cooking don't speed up cooking time but slow down task while waiting for the burning to stop.
 				if (furnace.getCookTime() <= 0){
-					Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, 5);
+					Scheduler.regionLater(block.getLocation(), this, 5);
 					return;
 				}
 
@@ -54,7 +56,7 @@ public class FastSmeltingListener extends ScenarioListener{
 
 				furnace.setCookTime(newCookTime);
 				furnace.update();
-				Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, 2);
+				Scheduler.regionLater(block.getLocation(), this, 2);
 			}
 		}, 1);
 	}

@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.players;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.customitems.Kit;
 import com.gmail.val59000mc.events.UhcPlayerStateChangedEvent;
@@ -13,7 +15,7 @@ import com.gmail.val59000mc.utils.UniversalMaterial;
 import com.gmail.val59000mc.utils.snapshot.Snapshot;
 
 import io.papermc.lib.PaperLib;
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
@@ -30,12 +32,12 @@ public class UhcPlayer {
 	private final UUID uuid;
 	private final String name;
 
-	private UhcTeam team;
-	private PlayerState state;
-	private boolean globalChat;
+	private volatile UhcTeam team;
+	private volatile PlayerState state;
+	private volatile boolean globalChat;
 	private int kills;
 	private Kit kit;
-	private boolean hasBeenTeleportedToLocation;
+	private volatile boolean hasBeenTeleportedToLocation;
 	private final Map<String,Integer> craftedItems;
 	private final Set<UhcTeam> teamInvites;
 	private final Set<Scenario> scenarioVotes;
@@ -44,13 +46,16 @@ public class UhcPlayer {
 	// Relevant issue: https://github.com/PaperMC/Paper/issues/11520
 	private final List<Snapshot<ItemStack>> storedItems;
 
-	private String nickName;
+	private volatile String nickName;
 	private Scoreboard scoreboard;
-	private Location freezeLocation;
-	private UUID offlineZombieUuid;
+	private volatile Location freezeLocation;
+	private volatile UUID offlineZombieUuid;
 	private UhcPlayer compassPlayingCurrentPlayer;
 	private long compassPlayingLastUpdate;
 	private int browsingPage;
+	private volatile double cachedHealth = 20;
+	public double getCachedHealth() { return cachedHealth; }
+	public void setCachedHealth(double health) { cachedHealth = health; }
 
 	public UhcPlayer(UUID uuid, String name){
 		this.uuid = uuid;
@@ -63,9 +68,9 @@ public class UhcPlayer {
 		kit = null;
 		hasBeenTeleportedToLocation = false;
 		craftedItems = new HashMap<>();
-		teamInvites = new HashSet<>();
-		scenarioVotes = new HashSet<>();
-		storedItems = new ArrayList<>();
+		teamInvites = java.util.concurrent.ConcurrentHashMap.newKeySet();
+		scenarioVotes = java.util.concurrent.ConcurrentHashMap.newKeySet();
+		storedItems = new java.util.concurrent.CopyOnWriteArrayList<>();
 		offlineZombieUuid = null;
 
 		compassPlayingCurrentPlayer = this;
@@ -82,6 +87,12 @@ public class UhcPlayer {
 	public Boolean isOnline(){
 		Player player = Bukkit.getPlayer(uuid);
 		return player != null;
+	}
+
+	/** Runs player mutations on the region that currently owns this player. */
+	public void withPlayer(java.util.function.Consumer<Player> action) {
+		Player player = Bukkit.getPlayer(uuid);
+		if (player != null) Scheduler.entity(player, () -> action.accept(player));
 	}
 
 	/**
@@ -293,7 +304,7 @@ public class UhcPlayer {
 		return kills;
 	}
 
-	public void addKill(){
+	public synchronized void addKill(){
 		kills++;
 	}
 
@@ -412,7 +423,7 @@ public class UhcPlayer {
 	@SuppressWarnings("deprecation") // Player#getMaxHealth is still used by surrounding Bukkit APIs.
 	public void healFully() throws UhcPlayerNotOnlineException {
 		final Player player = getPlayer();
-		player.setHealth(player.getMaxHealth());
+		Scheduler.entity(player, () -> player.setHealth(player.getMaxHealth()));
 	}
 
 	public static void damageIrreducible(Player player, double amount) {
@@ -467,7 +478,7 @@ public class UhcPlayer {
 	}
 
 	public static void teleport(Player player, Location location) {
-		player.teleport(location);
+		Scheduler.teleport(player, location);
 	}
 
 }

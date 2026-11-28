@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.commands;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.game.GameManager;
@@ -39,7 +41,7 @@ public class DeathmatchCommandExecutor implements CommandExecutor{
 		// Start TimeBeforeEndTask if time limit was not enabled.
 		if (gameManager.getRemainingTime() == 0 && !gameManager.getConfig().get(MainConfig.ENABLE_DEATHMATCH)){
 			gameManager.setRemainingTime(10);
-			Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), new TimeBeforeDeathmatchTask(gameManager, deathmatchHandler));
+			Scheduler.runTaskAsynchronously(UhcCore.getPlugin(), new TimeBeforeDeathmatchTask(gameManager, deathmatchHandler));
 			sender.sendMessage(ChatColor.GREEN + "Starting deathmatch!");
 			return true;
 		}

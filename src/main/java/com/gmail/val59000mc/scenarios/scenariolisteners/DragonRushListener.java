@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.scenarios.scenariolisteners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.exceptions.UhcPlayerNotOnlineException;
 import com.gmail.val59000mc.game.GameManager;
@@ -55,6 +57,18 @@ public class DragonRushListener extends ScenarioListener {
 			LOGGER.warning("dragon_rush.eye-probability must be a number between 0 and 1");
 		}
 
+		if (Scheduler.isFolia()) {
+			World world = getGameManager().getMapLoader().getUhcWorld(World.Environment.NORMAL);
+			java.util.concurrent.atomic.AtomicInteger highest = new java.util.concurrent.atomic.AtomicInteger(world.getMinHeight());
+			Scheduler.blocks(new Location(world, -4, 150, -4), new Location(world, 3, 150, 3), block -> {
+				highest.accumulateAndGet(getHighestBlock(world, block.getX(), block.getZ()), Math::max);
+			}).thenRun(() -> Scheduler.global(() -> {
+				if (!getScenarioManager().isEnabled(Scenario.DRAGON_RUSH)) return;
+				portalStructure = new PortalStructure(new Location(world, 0, highest.get() + 1, 0));
+				portalStructure.generate(eyeAttempts, eyeProbability);
+			}));
+			return;
+		}
 		portalStructure = new PortalStructure(determinePortalLocation());
 		portalStructure.generate(eyeAttempts, eyeProbability);
 	}
@@ -92,8 +106,8 @@ public class DragonRushListener extends ScenarioListener {
 
 			try {
 				Player all = spectator.getPlayer();
-				all.setGameMode(GameMode.SPECTATOR);
-				all.teleport(killer);
+				Scheduler.entity(all, () -> all.setGameMode(GameMode.SPECTATOR));
+				Scheduler.teleport(all, killer);
 			} catch (UhcPlayerNotOnlineException ignored) {
 				// Player logged out, ignoring
 			}
@@ -125,7 +139,7 @@ public class DragonRushListener extends ScenarioListener {
 
 		// Start search at y=150 to avoid placing it on top of the glass box lobby
 		int y = 150;
-		while (VersionUtils.getVersionUtils().isAir(world.getBlockAt(x, y, z).getType())) {
+		while (y > world.getMinHeight() && VersionUtils.getVersionUtils().isAir(world.getBlockAt(x, y, z).getType())) {
 			y--;
 		}
 		return y;
@@ -220,11 +234,36 @@ public class DragonRushListener extends ScenarioListener {
 		}
 
 		private void generate(int eyeAttempts, double eyeProbability) {
+			if (Scheduler.isFolia()) {
+				List<Block> frames = getPortalFrameBlocks().toList();
+				List<Integer> choices = new ArrayList<>();
+				for (int i = 0; i < frames.size(); i++) choices.add(i);
+				java.util.Set<Integer> eyes = new java.util.HashSet<>();
+				for (int i = 0; i < eyeAttempts && !choices.isEmpty(); i++) if (ThreadLocalRandom.current().nextDouble() < eyeProbability)
+					eyes.add(choices.remove(ThreadLocalRandom.current().nextInt(choices.size())));
+				List<java.util.concurrent.CompletableFuture<Void>> tasks = new ArrayList<>();
+				for (int i = 0; i < frames.size(); i++) {
+					int index = i;
+					Block frame = frames.get(i);
+					tasks.add(Scheduler.region(frame.getLocation(), () -> {
+						frame.setType(UniversalMaterial.END_PORTAL_FRAME.getType());
+						VersionUtils.getVersionUtils().setEndPortalFrameOrientation(frame, getFrameFace(index));
+						VersionUtils.getVersionUtils().setEye(frame, eyes.contains(index));
+					}));
+				}
+				if (eyes.size() == frames.size()) java.util.concurrent.CompletableFuture.allOf(tasks.toArray(new java.util.concurrent.CompletableFuture[0]))
+					.thenRun(() -> getPortalBlocks().forEach(block -> Scheduler.region(block.getLocation(), () -> block.setType(UniversalMaterial.END_PORTAL.getType()))));
+				return;
+			}
 			placeFrames();
 			placeEyes(eyeAttempts, eyeProbability);
 		}
 
 		private void delete() {
+			if (Scheduler.isFolia()) {
+				Stream.concat(getPortalFrameBlocks(), getPortalBlocks()).forEach(block -> Scheduler.region(block.getLocation(), () -> block.setType(Material.AIR)));
+				return;
+			}
 			Stream.concat(getPortalFrameBlocks(), getPortalBlocks())
 				.forEach(b -> b.setType(Material.AIR));
 		}

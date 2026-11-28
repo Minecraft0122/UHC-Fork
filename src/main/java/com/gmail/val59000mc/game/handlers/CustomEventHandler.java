@@ -60,7 +60,7 @@ public class CustomEventHandler {
 				// Time Commands per player
 				timeCommandsPlayers.forEach(cmd -> {
 					try {
-						Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%name%", uhcPlayer.getRealName()));
+						com.gmail.val59000mc.utils.Scheduler.consoleCommand(cmd.replace("%name%", uhcPlayer.getRealName()));
 					} catch (CommandException exception) {
 						LOGGER.log(Level.WARNING, "Failed to execute time reward command: " + cmd, exception);
 					}
@@ -83,7 +83,7 @@ public class CustomEventHandler {
 			}
 
 			try {
-				Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+				com.gmail.val59000mc.utils.Scheduler.consoleCommand(cmd);
 			} catch (CommandException exception) {
 				LOGGER.log(Level.WARNING, "Failed to execute time reward command: " + cmd, exception);
 			}
@@ -110,7 +110,7 @@ public class CustomEventHandler {
 			}
 
 			try {
-				Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%name%", uhcKiller.getRealName()));
+				com.gmail.val59000mc.utils.Scheduler.consoleCommand(cmd.replace("%name%", uhcKiller.getRealName()));
 			} catch (CommandException exception){
 				LOGGER.log(Level.WARNING, "Failed to execute kill reward command: " + cmd, exception);
 			}
@@ -141,7 +141,7 @@ public class CustomEventHandler {
 
 				winCommandsPlayer.forEach(cmd -> {
 					try {
-						Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%name%", player.getRealName()));
+						com.gmail.val59000mc.utils.Scheduler.consoleCommand(cmd.replace("%name%", player.getRealName()));
 					} catch (CommandException exception){
 						LOGGER.log(Level.WARNING, "Failed to execute win reward command: " + cmd, exception);
 					}
@@ -157,7 +157,7 @@ public class CustomEventHandler {
 			}
 
 			try {
-				Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+				com.gmail.val59000mc.utils.Scheduler.consoleCommand(cmd);
 			} catch (CommandException exception) {
 				LOGGER.log(Level.WARNING, "Failed to execute win reward command: " + cmd, exception);
 			}

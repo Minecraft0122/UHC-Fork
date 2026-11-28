@@ -37,7 +37,7 @@ public class PlayerMovementListener implements Listener{
 				newLoc.setX(freezeLoc.getBlockX() + .5);
 				newLoc.setZ(freezeLoc.getBlockZ() + .5);
 
-				e.getPlayer().teleport(LocationUtils.withSameDirection(newLoc, e.getPlayer()));
+				e.setTo(LocationUtils.withSameDirection(newLoc, e.getPlayer()));
 			}
 		}
 	}

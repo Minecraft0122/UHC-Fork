@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.commands;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.languages.Lang;
 import com.gmail.val59000mc.players.PlayerState;
 import com.gmail.val59000mc.players.PlayerManager;
@@ -42,7 +44,7 @@ public class TopCommandExecutor implements CommandExecutor{
 		}
 
 		final Location surface = LocationUtils.getSurfaceBlockAt(player.getLocation()).getLocation().add(0.5, 1, 0.5);
-		player.teleport(LocationUtils.withSameDirection(surface, player));
+		Scheduler.teleport(player, LocationUtils.withSameDirection(surface, player));
 		player.sendMessage(Lang.COMMAND_TOP_TELEPORT);
 		return true;
 	}

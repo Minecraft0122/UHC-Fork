@@ -155,6 +155,29 @@ public class LocationUtils {
 		}
 	}
 
+	/** Searches one loaded target chunk at a time on its owning region. */
+	public static java.util.concurrent.CompletableFuture<Location> getRandomSpawnLocationAsync(World world, int maxDistance) {
+		if (!Scheduler.isFolia()) {
+			return java.util.concurrent.CompletableFuture.completedFuture(getRandomSpawnLocation(world, maxDistance));
+		}
+		if (maxDistance < 1) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalArgumentException("Spawn radius must be positive"));
+		return findRandomSpawn(world, maxDistance, 0);
+	}
+
+	private static java.util.concurrent.CompletableFuture<Location> findRandomSpawn(World world, int radius, int attempt) {
+		if (attempt >= 500) return java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("No safe spawn found in " + world.getName()));
+		int x = ThreadLocalRandom.current().nextInt(-radius, radius);
+		int z = ThreadLocalRandom.current().nextInt(-radius, radius);
+		Location target = new Location(world, x, 0, z);
+		java.util.concurrent.CompletableFuture<Location> found = new java.util.concurrent.CompletableFuture<>();
+		Scheduler.region(target, () -> {
+			Block block = findSafeSpawnAt(world, x, z);
+			found.complete(block != null && block.getY() < 200 ? block.getLocation().add(0.5, 1, 0.5) : null);
+		}).exceptionally(error -> { found.completeExceptionally(error); return null; });
+		return found.thenCompose(location -> location == null ? findRandomSpawn(world, radius, attempt + 1)
+			: java.util.concurrent.CompletableFuture.completedFuture(location));
+	}
+
 	private static Block findSafeSpawnAt(World world, int x, int z) {
 		if (world.getEnvironment() == Environment.NETHER) {
 			// Search for a spawn location in the range [48, 112) on the Y-axis.

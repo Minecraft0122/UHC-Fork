@@ -4,6 +4,18 @@
 # server, not to an existing server where you have important player data.
 enable-uhc: false
 
+# Folia cannot load/unload worlds dynamically. These worlds must be loaded by
+# the server before UHC starts. Explicitly opt in: UHC changes their rules,
+# borders and lobby blocks. Use dedicated UHC worlds, not an existing SMP map.
+# World and player files are never deleted by UHC in Folia mode.
+# Reset maps while the server is stopped. Paper keeps its normal world lifecycle.
+folia:
+  use-loaded-worlds: false
+  worlds:
+    normal: world
+    nether: world_nether
+    the-end: world_the_end
+
 # Packet backend used by the Anonymous and Silent Night scenarios.
 # auto: prefer PacketEvents, fall back to ProtocolLib if unavailable or incompatible.
 # PacketEvents: use only PacketEvents (2.14.0+); never fall back to ProtocolLib.

@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.game.handlers.ScoreboardHandler;
 import com.gmail.val59000mc.players.UhcPlayer;
@@ -36,7 +38,7 @@ public class UpdateScoreboardTask implements Runnable {
 
 		scoreboardHandler.updatePlayerSidebar(uhcPlayer, scoreboardType);
 
-		Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(),this, UPDATE_DELAY);
+		Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(),this, UPDATE_DELAY);
 	}
 
 }

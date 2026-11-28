@@ -25,7 +25,7 @@ public class MonstersIncListener extends ScenarioListener {
 	private final List<Location> doorLocs;
 
 	public MonstersIncListener(){
-		doorLocs = new ArrayList<>();
+		doorLocs = new java.util.concurrent.CopyOnWriteArrayList<>();
 	}
 
 	@EventHandler
@@ -66,6 +66,13 @@ public class MonstersIncListener extends ScenarioListener {
 				block = below;
 			}
 
+			if (com.gmail.val59000mc.utils.Scheduler.isFolia()) {
+				java.util.List<Location> candidates = new ArrayList<>(doorLocs);
+				candidates.remove(block.getLocation());
+				java.util.Collections.shuffle(candidates);
+				tryDoor(player, candidates, 0);
+				return;
+			}
 			if (doorLocs.size() > 1) {
 				do {
 					goToLoc = doorLocs.get((int) (Math.random() * doorLocs.size()));
@@ -80,6 +87,15 @@ public class MonstersIncListener extends ScenarioListener {
 				}
 			}
 		}
+	}
+
+	private void tryDoor(Player player, List<Location> candidates, int index) {
+		if (index >= candidates.size()) return;
+		Location location = candidates.get(index);
+		com.gmail.val59000mc.utils.Scheduler.region(location, () -> {
+			if (isValidDoorLocation(location)) com.gmail.val59000mc.utils.Scheduler.teleport(player, location.clone().add(0.5, 0, 0.5));
+			else { doorLocs.remove(location); tryDoor(player, candidates, index + 1); }
+		});
 	}
 
 	private boolean isValidDoorLocation(Location loc){

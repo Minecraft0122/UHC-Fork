@@ -3,7 +3,7 @@ package com.gmail.val59000mc.schematics;
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.Dependencies;
 
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
 
@@ -60,6 +60,7 @@ public class Schematic {
 	 * @return Returns true if the schematic can be pasted.
 	 */
 	public boolean canBePasted() {
+		if (com.gmail.val59000mc.utils.Scheduler.isFolia()) return false;
 		boolean worldeditLoaded = Dependencies.getWorldEditLoaded();
 		schematicFile = getSchematicFile();
 		return worldeditLoaded && schematicFile.exists();

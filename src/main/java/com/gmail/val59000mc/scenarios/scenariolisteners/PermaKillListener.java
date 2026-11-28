@@ -10,7 +10,7 @@ public class PermaKillListener extends ScenarioListener{
 	@EventHandler
 	public void onPlayerDeath(PlayerDeathEvent e){
 		World world = getGameManager().getMapLoader().getUhcWorld(World.Environment.NORMAL);
-		world.setTime(world.getTime() + 12000);
+		com.gmail.val59000mc.utils.Scheduler.global(() -> world.setTime(world.getTime() + 12000));
 	}
 
 }

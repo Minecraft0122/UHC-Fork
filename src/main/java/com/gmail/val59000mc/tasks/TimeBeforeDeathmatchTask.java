@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.game.GameManager;
 import com.gmail.val59000mc.game.GameState;
@@ -22,7 +24,7 @@ public class TimeBeforeDeathmatchTask implements Runnable{
 	@Override
 	public void run() {
 		if (gameManager.isGamePaused()) {
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, TimeUtils.SECOND_TICKS);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), this, TimeUtils.SECOND_TICKS);
 			return;
 		}
 
@@ -39,7 +41,7 @@ public class TimeBeforeDeathmatchTask implements Runnable{
 		if (remainingTime == 0){
 			deathmatchHandler.startDeathmatch();
 		}else if(remainingTime > 0 && gameManager.getGameState() == GameState.PLAYING) {
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, TimeUtils.SECOND_TICKS);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), this, TimeUtils.SECOND_TICKS);
 		}
 	}
 

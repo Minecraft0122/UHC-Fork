@@ -21,6 +21,32 @@ public class WeakestLinkListener extends ScenarioListener{
 			return;
 		}
 
+		if (com.gmail.val59000mc.utils.Scheduler.isFolia()) {
+			java.util.Map<UhcPlayer, Double> health = new java.util.concurrent.ConcurrentHashMap<>();
+			java.util.List<java.util.concurrent.CompletableFuture<Void>> snapshots = new java.util.ArrayList<>();
+			for (UhcPlayer member : getPlayerManager().getOnlinePlayingPlayers()) {
+				java.util.concurrent.CompletableFuture<Void> ready = new java.util.concurrent.CompletableFuture<>();
+				snapshots.add(ready);
+				org.bukkit.entity.Player player = org.bukkit.Bukkit.getPlayer(member.getUuid());
+				if (player == null) { ready.complete(null); continue; }
+				var task = player.getScheduler().run(com.gmail.val59000mc.UhcCore.getPlugin(), ignored -> {
+					if (member.isPlaying()) health.put(member, player.getHealth());
+					ready.complete(null);
+				}, () -> ready.complete(null));
+				if (task == null) ready.complete(null);
+			}
+			java.util.concurrent.CompletableFuture.allOf(snapshots.toArray(new java.util.concurrent.CompletableFuture[0])).thenRun(() -> {
+				double minimum = health.values().stream().mapToDouble(Double::doubleValue).min().orElse(Double.NaN);
+				java.util.List<UhcPlayer> lowest = health.entrySet().stream().filter(entry -> entry.getValue() == minimum).map(java.util.Map.Entry::getKey).toList();
+				if (lowest.size() == 1) lowest.get(0).withPlayer(player -> {
+					if (!lowest.get(0).isPlaying()) return;
+					player.setHealth(0);
+					getGameManager().broadcastMessage(Lang.SCENARIO_WEAKESTLINK_KILL.replace("%player%", lowest.get(0).getName()));
+				});
+			});
+			return;
+		}
+
 		UhcPlayer lowest = getLowestHealthPlayer();
 
 		// Two or more players share the lowest health.

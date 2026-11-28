@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.scenarios.scenariolisteners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.exceptions.UhcPlayerNotOnlineException;
 import com.gmail.val59000mc.players.UhcPlayer;
 import com.gmail.val59000mc.scenarios.ScenarioListener;
@@ -34,6 +36,8 @@ public class ChildrenLeftUnattended extends ScenarioListener{
 	}
 
 	private void giveTeamReward(Player player){
+		if (!Scheduler.owns(player)) { Scheduler.entity(player, () -> giveTeamReward(player)); return; }
+
 		Wolf wolf = (Wolf) player.getWorld().spawnEntity(player.getLocation(), EntityType.WOLF);
 		wolf.setTamed(true);
 		wolf.setOwner(player);

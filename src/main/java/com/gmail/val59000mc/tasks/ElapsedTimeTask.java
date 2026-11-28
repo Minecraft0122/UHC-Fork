@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.events.UhcTimeEvent;
 import com.gmail.val59000mc.game.GameManager;
@@ -29,7 +31,7 @@ public class ElapsedTimeTask implements Runnable{
 		}
 
 		if (gameManager.isGamePaused()) {
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), task, 20);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), task, 20);
 			return;
 		}
 
@@ -40,12 +42,12 @@ public class ElapsedTimeTask implements Runnable{
 
 		// Call time event
 		UhcTimeEvent event = new UhcTimeEvent(playingPlayers,time);
-		Bukkit.getScheduler().runTask(UhcCore.getPlugin(), () -> Bukkit.getServer().getPluginManager().callEvent(event));
+		Scheduler.runTask(UhcCore.getPlugin(), () -> Bukkit.getServer().getPluginManager().callEvent(event));
 
 		customEventHandler.handleTimeEvent(playingPlayers, time);
 
 		if(!gameManager.getGameState().equals(GameState.ENDED)){
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), task, 20);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), task, 20);
 		}
 	}
 

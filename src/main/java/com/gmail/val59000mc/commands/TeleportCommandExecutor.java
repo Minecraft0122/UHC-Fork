@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.commands;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.game.GameManager;
 import com.gmail.val59000mc.languages.Lang;
@@ -53,7 +55,7 @@ public class TeleportCommandExecutor implements CommandExecutor{
 			}
 
 			Location loc = new Location(player.getWorld(), x, y, z);
-			player.teleport(loc);
+			Scheduler.teleport(player, loc);
 
 			player.sendMessage(Lang.COMMAND_SPECTATING_TELEPORT.replace("%player%", x + "/" + y + "/" + z));
 			return true;
@@ -71,7 +73,7 @@ public class TeleportCommandExecutor implements CommandExecutor{
 				return true;
 			}
 
-			player1.teleport(player2.getLocation());
+			Scheduler.teleport(player1, player2.getLocation());
 
 			player.sendMessage(Lang.COMMAND_SPECTATING_TELEPORT.replace("%player%", player1.getName()));
 			return true;
@@ -96,7 +98,7 @@ public class TeleportCommandExecutor implements CommandExecutor{
 		}
 
 		uhcPlayer.sendMessage(Lang.COMMAND_SPECTATING_TELEPORT.replace("%player%", uhcTarget.getName()));
-		player.teleport(target);
+		Scheduler.teleport(player, target);
 		return true;
 	}
 

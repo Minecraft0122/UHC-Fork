@@ -127,7 +127,7 @@ public class VeinMinerListener extends ScenarioListener{
 
 		// Finds "connected" vein blocks, excluding the start block, and "mine" them
 		private void getVeinBlocks(Block block, Material type, int i, int maxBlocks) {
-			if (maxBlocks == 0) return;
+			if (maxBlocks == 0 || (Scheduler.isFolia() && !org.bukkit.Bukkit.isOwnedByCurrentRegion(block.getLocation()))) return;
 
 			if (block.getType() == UniversalMaterial.GLOWING_REDSTONE_ORE.getType()) {
 				block.setType(Material.REDSTONE_ORE);

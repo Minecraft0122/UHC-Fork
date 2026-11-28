@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.listeners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.customitems.*;
@@ -255,7 +257,7 @@ public class ItemsListener implements Listener {
 		if(event.getInventory().getType().equals(InventoryType.BREWING) && config.get(MainConfig.BAN_LEVEL_TWO_POTIONS)){
 			final BrewerInventory inv = (BrewerInventory) event.getInventory();
 			final HumanEntity human = event.getWhoClicked();
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), new CheckBrewingStandAfterClick(inv.getHolder(), human),1);
+			Scheduler.regionLater(inv.getHolder().getLocation(), new CheckBrewingStandAfterClick(inv.getHolder(), human),1);
 		}
 	}
 
@@ -298,11 +300,11 @@ public class ItemsListener implements Listener {
 				UhcItems.openTeamColorInventory(player);
 				break;
 			case TEAM_RENAME:
-				Bukkit.getScheduler().runTask(UhcCore.getPlugin(), () -> {
+				Scheduler.entityLater(player, () -> {
 					if (player.isOnline() && gameManager.getGameState() == GameState.WAITING) {
 						openTeamRenameGUI(player, uhcPlayer.getTeam());
 					}
-				});
+				}, 1);
 				break;
 			case SCENARIO_VIEWER:
 				Inventory inv;
@@ -328,11 +330,11 @@ public class ItemsListener implements Listener {
 				UhcItems.openTeamInviteInventory(player);
 				break;
 			case TEAM_INVITE_PLAYER_SEARCH:
-				Bukkit.getScheduler().runTask(UhcCore.getPlugin(), () -> {
+				Scheduler.entityLater(player, () -> {
 					if (player.isOnline() && gameManager.getGameState() == GameState.WAITING) {
 						openTeamInviteGUI(player);
 					}
-				});
+				}, 1);
 				break;
 			case TEAM_VIEW_INVITES:
 				UhcItems.openTeamInvitesInventory(player, uhcPlayer);
@@ -394,6 +396,7 @@ public class ItemsListener implements Listener {
 	private void openTeamRenameGUI(Player player, UhcTeam team) {
 		new AnvilGUI.Builder()
 			.plugin(UhcCore.getPlugin())
+			.mainThreadExecutor(action -> Scheduler.entityLater(player, action, 1))
 			.title(Lang.TEAM_INVENTORY_RENAME)
 			.text(team.getTeamName())
 			.itemLeft(new ItemStack(Material.NAME_TAG))
@@ -412,6 +415,7 @@ public class ItemsListener implements Listener {
 	private void openTeamInviteGUI(Player player) {
 		new AnvilGUI.Builder()
 			.plugin(UhcCore.getPlugin())
+			.mainThreadExecutor(action -> Scheduler.entityLater(player, action, 1))
 			.title(Lang.TEAM_INVENTORY_INVITE_PLAYER)
 			.text("Enter name ...")
 			.itemLeft(new ItemStack(Material.NAME_TAG))
@@ -434,7 +438,7 @@ public class ItemsListener implements Listener {
 
 		Inventory inv = event.getDestination();
 		if(inv.getType().equals(InventoryType.BREWING) && config.get(MainConfig.BAN_LEVEL_TWO_POTIONS) && inv.getHolder() instanceof BrewingStand){
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), new CheckBrewingStandAfterClick((BrewingStand) inv.getHolder(), null),1);
+			Scheduler.regionLater(((BrewingStand) inv.getHolder()).getLocation(), new CheckBrewingStandAfterClick((BrewingStand) inv.getHolder(), null),1);
 		}
 
 	}

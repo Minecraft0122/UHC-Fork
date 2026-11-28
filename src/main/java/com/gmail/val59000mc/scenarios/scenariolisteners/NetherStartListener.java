@@ -24,6 +24,7 @@ public class NetherStartListener extends ScenarioListener{
 
 	@EventHandler
 	public void onPreTeleport(UhcPreTeleportEvent e){
+		if (com.gmail.val59000mc.utils.Scheduler.isFolia()) return; // Spawn futures were prepared before the event.
 		World nether = getGameManager().getMapLoader().getUhcWorld(World.Environment.NETHER);
 		int maxDistance = (int) (nether.getWorldBorder().getSize() / 2);
 

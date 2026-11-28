@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.maploader;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,7 +16,7 @@ import java.util.logging.Logger;
 
 import javax.annotation.Nullable;
 
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Difficulty;
@@ -95,6 +97,18 @@ public class MapLoader {
 	}
 
 	public void loadWorlds(boolean debug) {
+		if (Scheduler.isFolia()) {
+			if (!config.get(MainConfig.FOLIA_USE_LOADED_WORLDS)) {
+				throw new IllegalStateException("Folia cannot create/unload worlds. Configure folia.worlds and explicitly enable folia.use-loaded-worlds to use existing worlds for UHC.");
+			}
+			useLoadedWorld(Environment.NORMAL, config.get(MainConfig.FOLIA_WORLD_NORMAL));
+			if (config.get(MainConfig.ENABLE_NETHER)) useLoadedWorld(Environment.NETHER, config.get(MainConfig.FOLIA_WORLD_NETHER));
+			if (config.get(MainConfig.ENABLE_THE_END)) useLoadedWorld(Environment.THE_END, config.get(MainConfig.FOLIA_WORLD_END));
+			if (config.get(MainConfig.ENABLE_UNDERGROUND_NETHER)) LOGGER.warning("Folia: underground-nether schematic generation is unavailable; prepare structures before server startup.");
+			if (config.get(MainConfig.REPLACE_OCEAN_BIOMES)) LOGGER.warning("Folia: replace-ocean-biomes cannot modify already loaded worlds; configure the world generator before startup.");
+			LOGGER.info("Folia: using configured loaded worlds; world files and player data will be kept. Reset maps while the server is stopped.");
+			return;
+		}
 		if (config.get(MainConfig.REPLACE_OCEAN_BIOMES)) {
 			removeOceans();
 		}
@@ -122,6 +136,14 @@ public class MapLoader {
 				createNewWorld(Environment.THE_END);
 			}
 		}
+	}
+
+	private void useLoadedWorld(Environment environment, String name) {
+		World world = Bukkit.getWorld(name);
+		if (world == null || world.getEnvironment() != environment) {
+			throw new IllegalStateException("Folia UHC world '" + name + "' must already be loaded with environment " + environment);
+		}
+		worldUuids.put(environment, world.getName());
 	}
 
 	public void deleteLastWorld(Environment env){
@@ -321,7 +343,7 @@ public class MapLoader {
 			int timeToShrink = config.get(MainConfig.BORDER_TIME_TO_SHRINK);
 			int timeBeforeShrink = config.get(MainConfig.BORDER_TIME_BEFORE_SHRINK);
 
-			Bukkit.getScheduler().runTask(UhcCore.getPlugin(), new WorldBorderTask(timeBeforeShrink, borderEndSideLength, timeToShrink));
+			Scheduler.runTask(UhcCore.getPlugin(), new WorldBorderTask(timeBeforeShrink, borderEndSideLength, timeToShrink));
 		}
 	}
 
@@ -370,6 +392,34 @@ public class MapLoader {
 			UndergroundNether undergoundNether = new UndergroundNether();
 			undergoundNether.build(config, getUhcWorld(Environment.NORMAL));
 		}
+	}
+
+	public java.util.concurrent.CompletableFuture<Void> prepareWorldsAsync() {
+		if (!Scheduler.isFolia()) {
+			prepareWorlds();
+			return java.util.concurrent.CompletableFuture.completedFuture(null);
+		}
+		for (Environment environment : Environment.values()) {
+			World world = getUhcWorld(environment);
+			if (world == null) continue;
+			double size = 2 * config.get(MainConfig.BORDER_START_SIZE);
+			if (environment == Environment.NETHER) size /= config.get(MainConfig.NETHER_SCALE);
+			prepareWorld(world, config.get(MainConfig.GAME_DIFFICULTY), config.get(MainConfig.ENABLE_HEALTH_REGEN),
+				config.get(MainConfig.ENABLE_LOCATOR_BAR), config.get(MainConfig.ANNOUNCE_ADVANCEMENTS), size);
+		}
+		World overworld = getUhcWorld(Environment.NORMAL);
+		VersionUtils.getVersionUtils().setGameRuleValue(overworld, DO_DAYLIGHT_CYCLE, false);
+		VersionUtils.getVersionUtils().setGameRuleValue(overworld, DO_MOB_SPAWNING, false);
+		overworld.setTime(6000);
+		if (config.get(MainConfig.LOBBY_IN_DEFAULT_WORLD)) {
+			World defaultWorld = Bukkit.getWorlds().get(0);
+			Location spawn = config.get(MainConfig.USE_DEFAULT_WORLD_SPAWN_FOR_LOBBY)
+				? defaultWorld.getSpawnLocation().clone().add(0.5, 0, 0.5) : new Location(defaultWorld, 0.5, 100, 0.5);
+			lobby = new Lobby(spawn);
+		} else lobby = new Lobby(new Location(overworld, 0.5, 200, 0.5));
+		arena = new DeathmatchArena(new Location(overworld, 10000, config.get(MainConfig.ARENA_PASTE_AT_Y), 10000));
+		LOGGER.info("Folia: schematic pasting is unavailable; using the glass lobby and center deathmatch.");
+		return config.get(MainConfig.LOBBY_IN_DEFAULT_WORLD) ? java.util.concurrent.CompletableFuture.completedFuture(null) : lobby.buildAsync();
 	}
 
 	private void prepareWorld(World world, Difficulty difficulty, boolean healthRegen, boolean locatorBar, boolean announceAdvancements, double borderSideLength) {
@@ -473,10 +523,10 @@ public class MapLoader {
 
 		chunkLoaderTask.printSettings();
 
-		if (PaperLib.isPaper()){
-			Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), chunkLoaderTask);
+		if (PaperLib.isPaper() || Scheduler.isFolia()){
+			Scheduler.runTaskAsynchronously(UhcCore.getPlugin(), chunkLoaderTask);
 		}else {
-			Bukkit.getScheduler().runTask(UhcCore.getPlugin(), chunkLoaderTask);
+			Scheduler.runTask(UhcCore.getPlugin(), chunkLoaderTask);
 		}
 	}
 

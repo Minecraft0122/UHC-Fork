@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.scenarios.scenariolisteners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.events.UhcStartedEvent;
@@ -35,7 +37,7 @@ public class BestPvEListener extends ScenarioListener implements Runnable{
 
 	public BestPvEListener(){
 		taskId = -1;
-		pveList = new HashMap<>();
+		pveList = new java.util.concurrent.ConcurrentHashMap<>();
 	}
 
 	@Override
@@ -50,13 +52,13 @@ public class BestPvEListener extends ScenarioListener implements Runnable{
 	@Override
 	public void onDisable(){
 		if (taskId != -1) {
-			Bukkit.getScheduler().cancelTask(taskId);
+			Scheduler.cancelTask(taskId);
 		}
 	}
 
 	@EventHandler
 	public void onGameStart(UhcStartedEvent e){
-		taskId = Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(), this, delay*TimeUtils.SECOND_TICKS);
+		taskId = Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(), this, delay*TimeUtils.SECOND_TICKS);
 
 		for (UhcPlayer uhcPlayer : e.getPlayerManager().getPlayersList()){
 			pveList.put(uhcPlayer, true);
@@ -128,6 +130,7 @@ public class BestPvEListener extends ScenarioListener implements Runnable{
 				continue; // Shouldn't happen
 			}
 
+			Scheduler.entity(player, () -> {
 			if (!pveList.containsKey(uhcPlayer)){
 				pveList.put(uhcPlayer,true); // Should never occur, playing players are always on list.
 				LOGGER.warning(player.getName() + " was not on best PvE list yet! Please contact a server administrator.");
@@ -141,9 +144,10 @@ public class BestPvEListener extends ScenarioListener implements Runnable{
 
 				player.setHealth(player.getHealth() + 2);
 			}
+			});
 		}
 
-		taskId = Bukkit.getScheduler().scheduleSyncDelayedTask(UhcCore.getPlugin(),this,delay*TimeUtils.SECOND_TICKS);
+		taskId = Scheduler.scheduleSyncDelayedTask(UhcCore.getPlugin(),this,delay*TimeUtils.SECOND_TICKS);
 	}
 
 }

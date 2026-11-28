@@ -16,7 +16,7 @@ public class TeamMembersPlaceholder extends Placeholder {
 
 	public TeamMembersPlaceholder(){
 		super("members", "members-name", "members-health");
-		lastShownMember = new HashMap<>();
+		lastShownMember = new java.util.concurrent.ConcurrentHashMap<>();
 	}
 
 	@Override
@@ -41,9 +41,10 @@ public class TeamMembersPlaceholder extends Placeholder {
 		}
 		// Health placeholder
 		else{
-			int showPlayer = lastShownMember.getOrDefault(player.getUniqueId(), 0);
+			int showPlayer = Math.floorMod(lastShownMember.getOrDefault(player.getUniqueId(), 0), teamMembers.size());
 
 			try {
+				if (com.gmail.val59000mc.utils.Scheduler.isFolia()) return String.valueOf((int) teamMembers.get(showPlayer).getCachedHealth());
 				return String.valueOf((int) teamMembers.get(showPlayer).getPlayer().getHealth());
 			} catch (UhcPlayerNotOnlineException ignored) {
 				return "?";

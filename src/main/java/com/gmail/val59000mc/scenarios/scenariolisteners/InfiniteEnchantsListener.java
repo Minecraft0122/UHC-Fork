@@ -21,8 +21,10 @@ public class InfiniteEnchantsListener extends ScenarioListener{
 		for (UhcPlayer uhcPlayer : e.getPlayerManager().getOnlinePlayingPlayers()){
 			try {
 				Player player = uhcPlayer.getPlayer();
-				player.getInventory().addItem(enchantingTables, anvils, lapisBlocks);
-				player.setLevel(Integer.MAX_VALUE);
+				com.gmail.val59000mc.utils.Scheduler.entity(player, () -> {
+					player.getInventory().addItem(enchantingTables.clone(), anvils.clone(), lapisBlocks.clone());
+					player.setLevel(Integer.MAX_VALUE);
+				});
 			} catch (UhcPlayerNotOnlineException ignored) {
 				// Shouldn't happen
 			}

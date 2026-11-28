@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.game.GameManager;
 import com.gmail.val59000mc.languages.Lang;
@@ -42,7 +44,7 @@ public class EndTask implements Runnable{
 				gm.broadcastInfoMessage(Lang.PLAYERS_ALL_HAVE_LEFT+" "+timeBeforeEnd);
 			}
 			timeBeforeEnd--;
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), EndTask.this,20);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), EndTask.this,20);
 		}
 	}
 
@@ -53,7 +55,7 @@ public class EndTask implements Runnable{
 
 		instance.run = true;
 		instance.timeBeforeEnd = 61;
-		Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), instance, 20);
+		Scheduler.runTaskLater(UhcCore.getPlugin(), instance, 20);
 	}
 
 	public static void stop(){

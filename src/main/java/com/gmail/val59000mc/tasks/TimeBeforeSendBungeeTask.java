@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.exceptions.UhcPlayerNotOnlineException;
 import com.gmail.val59000mc.languages.Lang;
@@ -24,6 +26,9 @@ public class TimeBeforeSendBungeeTask implements Runnable{
 
 	@Override
 	public void run() {
+		Player current = Bukkit.getPlayer(uhcPlayer.getUuid());
+		if (current == null) return;
+		if (!Scheduler.owns(current)) { Scheduler.entity(current, this); return; }
 		remainingTime--;
 
 		Player player;
@@ -44,7 +49,7 @@ public class TimeBeforeSendBungeeTask implements Runnable{
 		}
 
 		if(remainingTime > 0){
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, 20);
+			Scheduler.entityLater(current, this, 20);
 		}
 	}
 

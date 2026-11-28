@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.tasks;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.game.GameManager;
@@ -25,7 +27,7 @@ public class EnablePVPTask implements Runnable{
 		}
 
 		if (gameManager.isGamePaused()) {
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this, 20);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), this, 20);
 			return;
 		}
 
@@ -48,10 +50,10 @@ public class EnablePVPTask implements Runnable{
 
 		if(timeBeforePvp >= 20){
 			timeBeforePvp -= 10;
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this,200);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), this,200);
 		}else{
 			timeBeforePvp --;
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), this,20);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), this,20);
 		}
 
 	}

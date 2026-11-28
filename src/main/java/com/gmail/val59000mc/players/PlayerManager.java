@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.players;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.customitems.GameItem;
@@ -42,12 +44,12 @@ public class PlayerManager {
 	private final CustomEventHandler customEventHandler;
 	private final ScoreboardHandler scoreboardHandler;
 	private final List<UhcPlayer> players;
-	private long lastDeathTime;
+	private volatile long lastDeathTime;
 
 	public PlayerManager(CustomEventHandler customEventHandler, ScoreboardHandler scoreboardHandler) {
 		this.customEventHandler = customEventHandler;
 		this.scoreboardHandler = scoreboardHandler;
-		players = Collections.synchronizedList(new ArrayList<>());
+		players = new java.util.concurrent.CopyOnWriteArrayList<>();
 	}
 
 	public void setLastDeathTime() {
@@ -195,6 +197,7 @@ public class PlayerManager {
 	}
 
 	public void playerJoinsTheGame(Player player){
+		if (!Scheduler.owns(player)) { Scheduler.entity(player, () -> playerJoinsTheGame(player)); return; }
 		UhcPlayer uhcPlayer;
 
 		if (doesPlayerExist(player)){
@@ -223,13 +226,20 @@ public class PlayerManager {
 					List<UhcPlayer> onlinePlayingMembers = uhcPlayer.getTeam().getOnlinePlayingMembers();
 
 					// Only player in team so create random spawn location.
-					if(onlinePlayingMembers.size() <= 1){
+					if(onlinePlayingMembers.size() <= 1 && (!Scheduler.isFolia() || uhcPlayer.getStartingLocation() == null)){
 						World world = gm.getMapLoader().getUhcWorld(World.Environment.NORMAL);
 						int maxDistance = (int) gm.getMapLoader().getOverworldBorderApothem();
+						if (Scheduler.isFolia()) {
+							LocationUtils.getRandomSpawnLocationAsync(world, maxDistance).thenAccept(location -> {
+								uhcPlayer.getTeam().setStartingLocation(location);
+								Scheduler.entity(player, () -> playerJoinsTheGame(player));
+							});
+							return;
+						}
 						uhcPlayer.getTeam().setStartingLocation(LocationUtils.getRandomSpawnLocation(world, maxDistance));
 					}
 					// Set spawn location at team mate.
-					else{
+					else if (onlinePlayingMembers.size() > 1) {
 						UhcPlayer teamMate = onlinePlayingMembers.get(0);
 						if (teamMate == uhcPlayer){
 							teamMate = onlinePlayingMembers.get(1);
@@ -240,6 +250,21 @@ public class PlayerManager {
 						} catch (UhcPlayerNotOnlineException ingored) {
 							// Should not happen
 						}
+					}
+
+					// A Folia teleport completes on a later tick in the target region.
+					if (Scheduler.isFolia()) {
+						Scheduler.teleport(player, uhcPlayer.getStartingLocation()).thenAccept(success -> {
+							if (success) Scheduler.entity(player, () -> {
+								uhcPlayer.setHasBeenTeleportedToLocation(true);
+								if (!uhcPlayer.getStoredItems().isEmpty()) {
+									uhcPlayer.getStoredItems().forEach(item -> player.getWorld().dropItem(player.getLocation(), item.reanimate()));
+									uhcPlayer.getStoredItems().clear();
+								}
+								Bukkit.getPluginManager().callEvent(new PlayerStartsPlayingEvent(uhcPlayer));
+							});
+						});
+						return;
 					}
 
 					// Teleport player
@@ -253,7 +278,7 @@ public class PlayerManager {
 					}
 
 					// Call event
-					Bukkit.getPluginManager().callEvent(new PlayerStartsPlayingEvent(uhcPlayer));
+					uhcPlayer.withPlayer(owner -> Bukkit.getPluginManager().callEvent(new PlayerStartsPlayingEvent(uhcPlayer)));
 				}
 				if (uhcPlayer.getOfflineZombieUuid() != null){
 					Optional<Entity> zombie = Arrays.stream(player.getLocation().getChunk().getEntities())
@@ -298,6 +323,11 @@ public class PlayerManager {
 	}
 
 	public void setPlayerWaitsAtLobby(UhcPlayer uhcPlayer){
+		if (Scheduler.isFolia()) {
+			org.bukkit.entity.Player owner = Bukkit.getPlayer(uhcPlayer.getUuid());
+			if (owner != null && !Scheduler.owns(owner)) { Scheduler.entity(owner, () -> setPlayerWaitsAtLobby(uhcPlayer)); return; }
+		}
+
 		uhcPlayer.setState(PlayerState.WAITING);
 		GameManager gm = GameManager.getGameManager();
 		Player player;
@@ -320,6 +350,11 @@ public class PlayerManager {
 	}
 
 	public void setPlayerStartPlaying(UhcPlayer uhcPlayer){
+		if (Scheduler.isFolia()) {
+			org.bukkit.entity.Player owner = Bukkit.getPlayer(uhcPlayer.getUuid());
+			if (owner != null && !Scheduler.owns(owner)) { Scheduler.entity(owner, () -> setPlayerStartPlaying(uhcPlayer)); return; }
+		}
+
 
 		Player player;
 		MainConfig cfg = GameManager.getGameManager().getConfig();
@@ -368,6 +403,11 @@ public class PlayerManager {
 	}
 
 	public void setPlayerSpectateAtLobby(UhcPlayer uhcPlayer){
+		if (Scheduler.isFolia()) {
+			org.bukkit.entity.Player owner = Bukkit.getPlayer(uhcPlayer.getUuid());
+			if (owner != null && !Scheduler.owns(owner)) { Scheduler.entity(owner, () -> setPlayerSpectateAtLobby(uhcPlayer)); return; }
+		}
+
 		GameManager gm = GameManager.getGameManager();
 
 		uhcPlayer.setState(PlayerState.DEAD);
@@ -387,10 +427,10 @@ public class PlayerManager {
 			player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 999999, 0));
 
 			if (gm.getGameState().equals(GameState.DEATHMATCH) && gm.getMapLoader().getArena().isUsed()) {
-				player.teleport(gm.getMapLoader().getArena().getLocation());
+				Scheduler.teleport(player, gm.getMapLoader().getArena().getLocation());
 			}else{
-				Location loc = gm.getMapLoader().getUhcWorld(World.Environment.NORMAL).getBlockAt(0, 100, 0).getLocation();
-				player.teleport(loc);
+				Location loc = new Location(gm.getMapLoader().getUhcWorld(World.Environment.NORMAL), 0, 100, 0);
+				Scheduler.teleport(player, loc);
 			}
 		} catch (UhcPlayerNotOnlineException ingored) {
 			// Do nothing because DEAD is a safe state
@@ -415,7 +455,7 @@ public class PlayerManager {
 		// send to bungee
 		if(cfg.get(MainConfig.ENABLE_BUNGEE_SUPPORT) && cfg.get(MainConfig.TIME_BEFORE_SEND_BUNGEE_AFTER_END) >= 0){
 			for(UhcPlayer player : getPlayersList()){
-				Bukkit.getScheduler().runTaskAsynchronously(UhcCore.getPlugin(), new TimeBeforeSendBungeeTask(this, player, cfg.get(MainConfig.TIME_BEFORE_SEND_BUNGEE_AFTER_END)));
+				Scheduler.runTaskAsynchronously(UhcCore.getPlugin(), new TimeBeforeSendBungeeTask(this, player, cfg.get(MainConfig.TIME_BEFORE_SEND_BUNGEE_AFTER_END)));
 			}
 		}
 
@@ -456,6 +496,8 @@ public class PlayerManager {
 	}
 
 	public void randomTeleportTeams() {
+		if (Scheduler.isFolia()) { randomTeleportTeamsFolia(); return; }
+
 		GameManager gm = GameManager.getGameManager();
 		World world = gm.getMapLoader().getUhcWorld(World.Environment.NORMAL);
 		int maxDistance = gm.getConfig().get(MainConfig.BORDER_START_SIZE);
@@ -497,13 +539,68 @@ public class PlayerManager {
 				} catch (UhcPlayerNotOnlineException ignored) {}
 			}
 
-			Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), new TeleportPlayersTask(GameManager.getGameManager(), team), delayTeleportByTeam);
+			Scheduler.runTaskLater(UhcCore.getPlugin(), new TeleportPlayersTask(GameManager.getGameManager(), team), delayTeleportByTeam);
 			LOGGER.info("Teleporting a team in "+delayTeleportByTeam+" ticks");
 			delayTeleportByTeam += gm.getConfig().get(MainConfig.DELAY_BETWEEN_TEAM_TELEPORTS); // ticks
 		}
 
-		Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), () -> GameManager.getGameManager().startWatchingEndOfGame(), delayTeleportByTeam + 20);
+		Scheduler.runTaskLater(UhcCore.getPlugin(), () -> GameManager.getGameManager().startWatchingEndOfGame(), delayTeleportByTeam + 20);
 
+	}
+
+	private void randomTeleportTeamsFolia() {
+		GameManager gm = GameManager.getGameManager();
+		if (gm.getConfig().get(MainConfig.FORCE_ASSIGN_SOLO_PLAYER_TO_TEAM_WHEN_STARTING)) {
+			for (UhcPlayer member : getPlayersList()) if (!member.isDead() && member.isSolo()) autoAssignPlayerToTeam(member);
+		}
+		List<UhcTeam> teams = listUhcTeams();
+		World world = gm.getMapLoader().getUhcWorld(gm.getScenarioManager().isEnabled(Scenario.NETHER_START)
+			? World.Environment.NETHER : World.Environment.NORMAL);
+		int radius = (int) (world.getWorldBorder().getSize() / 2);
+		List<java.util.concurrent.CompletableFuture<Void>> searches = new ArrayList<>();
+		for (UhcTeam team : teams) {
+			if (team.isSpectating()) { setPlayerSpectateAtLobby(team.getLeader()); continue; }
+			searches.add(LocationUtils.getRandomSpawnLocationAsync(world, radius).thenAccept(team::setStartingLocation));
+		}
+		java.util.concurrent.CompletableFuture.allOf(searches.toArray(new java.util.concurrent.CompletableFuture[0]))
+			.whenComplete((ignored, error) -> Scheduler.global(() -> {
+				if (error != null) { abortFoliaStart(error); return; }
+				Bukkit.getPluginManager().callEvent(new UhcPreTeleportEvent());
+				List<java.util.concurrent.CompletableFuture<Void>> teleports = new ArrayList<>();
+				long delay = 0;
+				for (UhcTeam team : teams) {
+					if (team.isSpectating()) continue;
+					for (UhcPlayer member : team.getMembers()) member.setState(PlayerState.PLAYING);
+					java.util.concurrent.CompletableFuture<Void> done = new java.util.concurrent.CompletableFuture<>();
+					teleports.add(done);
+					Scheduler.runTaskLater(UhcCore.getPlugin(), () -> {
+						new TeleportPlayersTask(gm, team).runAsync().whenComplete((unused, failure) -> {
+							if (failure == null) done.complete(null); else done.completeExceptionally(failure);
+						});
+					}, delay);
+					delay += gm.getConfig().get(MainConfig.DELAY_BETWEEN_TEAM_TELEPORTS) * 20L;
+				}
+				java.util.concurrent.CompletableFuture.allOf(teleports.toArray(new java.util.concurrent.CompletableFuture[0]))
+					.whenComplete((unused, failure) -> Scheduler.global(() -> {
+						if (failure != null) abortFoliaStart(failure);
+						else gm.startWatchingEndOfGame();
+					}));
+			}));
+	}
+
+	private void abortFoliaStart(Throwable error) {
+		LOGGER.log(java.util.logging.Level.SEVERE, "Unable to start UHC: spawn search or teleport failed", error);
+		for (UhcPlayer player : getPlayersList()) {
+			player.releasePlayer();
+			if (!player.getTeam().isSpectating()) {
+				player.setState(PlayerState.WAITING);
+				setPlayerWaitsAtLobby(player);
+			}
+		}
+		GameManager.getGameManager().setGameState(GameState.WAITING);
+		GameManager game = GameManager.getGameManager();
+		game.broadcastInfoMessage("Unable to start UHC; check the server log before retrying.");
+		Scheduler.runTaskLater(UhcCore.getPlugin(), new com.gmail.val59000mc.tasks.PreStartTask(game), 20);
 	}
 
 	public void strikeLightning(UhcPlayer uhcPlayer) {
@@ -514,12 +611,11 @@ public class PlayerManager {
 			loc = new Location(GameManager.getGameManager().getMapLoader().getUhcWorld(World.Environment.NORMAL),0, 200,0);
 		}
 
-		loc.getWorld().strikeLightningEffect(loc);
-
-		// Extinguish fire
-		if (loc.getBlock().getType() == Material.FIRE) {
-			loc.getBlock().setType(Material.AIR);
-		}
+		Location target = loc;
+		Scheduler.region(target, () -> {
+			target.getWorld().strikeLightningEffect(target);
+			if (target.getBlock().getType() == Material.FIRE) target.getBlock().setType(Material.AIR);
+		});
 	}
 
 	public void playSoundToAll(Sound sound) {
@@ -539,13 +635,15 @@ public class PlayerManager {
 	public void playSoundTo(UhcPlayer player, Sound sound, float volume, float pitch) {
 		try {
 			final Player p = player.getPlayer();
-			p.playSound(p.getLocation(), sound, volume, pitch);
+			Scheduler.entity(p, () -> p.playSound(p.getLocation(), sound, volume, pitch));
 		} catch (UhcPlayerNotOnlineException ignored) {
 			// No sound played
 		}
 	}
 
 	public void checkIfRemainingPlayers(){
+		if (Scheduler.isFolia() && !Bukkit.isGlobalTickThread()) { Scheduler.global(() -> checkIfRemainingPlayers()); return; }
+
 		final GameManager gm = GameManager.getGameManager();
 		final MainConfig cfg = gm.getConfig();
 
@@ -601,13 +699,14 @@ public class PlayerManager {
 		// Unfreeze players
 		for (UhcPlayer uhcPlayer : getPlayersList()){
 			uhcPlayer.releasePlayer();
-			Bukkit.getPluginManager().callEvent(new PlayerStartsPlayingEvent(uhcPlayer));
+			uhcPlayer.withPlayer(owner -> Bukkit.getPluginManager().callEvent(new PlayerStartsPlayingEvent(uhcPlayer)));
 		}
 
-		Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), new CheckRemainingPlayerTask(GameManager.getGameManager()) , 40);
+		Scheduler.runTaskLater(UhcCore.getPlugin(), new CheckRemainingPlayerTask(GameManager.getGameManager()) , 40);
 	}
 
 	public void sendPlayerToBungeeServer(Player player) {
+		if (!Scheduler.owns(player)) { Scheduler.entity(player, () -> sendPlayerToBungeeServer(player)); return; }
 		ByteArrayDataOutput out = ByteStreams.newDataOutput();
 		out.writeUTF("Connect");
 		out.writeUTF(GameManager.getGameManager().getConfig().get(MainConfig.SERVER_BUNGEE));
@@ -616,6 +715,7 @@ public class PlayerManager {
 	}
 
 	public void spawnOfflineZombieFor(Player player){
+		if (!Scheduler.owns(player)) { Scheduler.entity(player, () -> spawnOfflineZombieFor(player)); return; }
 		UhcPlayer uhcPlayer = getUhcPlayer(player);
 
 		Zombie zombie = (Zombie) player.getWorld().spawnEntity(player.getLocation(), EntityType.ZOMBIE);

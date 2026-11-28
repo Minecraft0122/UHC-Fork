@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.listeners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.UhcCore;
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.exceptions.UhcPlayerJoinException;
@@ -68,7 +70,7 @@ public class PlayerConnectionListener implements Listener{
 
 	@EventHandler(priority=EventPriority.HIGHEST)
 	public void onPlayerJoin(final PlayerJoinEvent event){
-		Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), () -> playerManager.playerJoinsTheGame(event.getPlayer()), 1);
+		Scheduler.entityLater(event.getPlayer(), () -> playerManager.playerJoinsTheGame(event.getPlayer()), 1);
 	}
 
 	@EventHandler(priority=EventPriority.HIGHEST)
@@ -109,7 +111,7 @@ public class PlayerConnectionListener implements Listener{
 						event.getPlayer().getLocation()
 				);
 
-				Bukkit.getScheduler().runTaskLater(UhcCore.getPlugin(), killDisconnectedPlayerTask,1);
+				Scheduler.regionLater(event.getPlayer().getLocation(), killDisconnectedPlayerTask,1);
 			}
 			if(gameManager.getConfig().get(MainConfig.SPAWN_OFFLINE_PLAYERS) && uhcPlayer.getState().equals(PlayerState.PLAYING)){
 				playerManager.spawnOfflineZombieFor(event.getPlayer());

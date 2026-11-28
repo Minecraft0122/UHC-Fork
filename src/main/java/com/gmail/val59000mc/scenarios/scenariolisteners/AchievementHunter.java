@@ -53,8 +53,10 @@ public class AchievementHunter extends ScenarioListener implements EventExecutor
 		for (UhcPlayer uhcPlayer : e.getPlayerManager().getAllPlayingPlayers()) {
 			try {
 				Player player = uhcPlayer.getPlayer();
-				player.setHealth(healthAtStart);
-				VersionUtils.getVersionUtils().setPlayerMaxHealth(player, healthAtStart);
+				com.gmail.val59000mc.utils.Scheduler.entity(player, () -> {
+					VersionUtils.getVersionUtils().setPlayerMaxHealth(player, healthAtStart);
+					player.setHealth(healthAtStart);
+				});
 			} catch (UhcPlayerNotOnlineException ignored) {
 				// Don't set max health for offline players.
 			}

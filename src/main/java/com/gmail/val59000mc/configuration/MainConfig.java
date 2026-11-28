@@ -31,6 +31,10 @@ public class MainConfig extends YamlFile {
 
 	public static final BasicOption<Boolean> ENABLE_UHC = new BasicOption<>("enable-uhc", true);
 	public static final BasicOption<String> PACKET_BACKEND = new BasicOption<>("packet-backend", "auto");
+	public static final BasicOption<Boolean> FOLIA_USE_LOADED_WORLDS = new BasicOption<>("folia.use-loaded-worlds", false);
+	public static final BasicOption<String> FOLIA_WORLD_NORMAL = new BasicOption<>("folia.worlds.normal", "world");
+	public static final BasicOption<String> FOLIA_WORLD_NETHER = new BasicOption<>("folia.worlds.nether", "world_nether");
+	public static final BasicOption<String> FOLIA_WORLD_END = new BasicOption<>("folia.worlds.the-end", "world_the_end");
 
 	public static final BasicOption<Integer> MINIMAL_READY_TEAMS_PERCENTAGE_TO_START = new BasicOption<>("minimal-ready-teams-percentage-to-start",50);
 	public static final BasicOption<Integer> MINIMAL_READY_TEAMS_TO_START = new BasicOption<>("minimal-ready-teams-to-start",2);

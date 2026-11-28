@@ -3,7 +3,7 @@ package com.gmail.val59000mc.configuration.options;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import org.apache.commons.lang.Validate;
+import org.apache.commons.lang3.Validate;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 public class EnumOption<T extends Enum<T>> implements Option<T> {

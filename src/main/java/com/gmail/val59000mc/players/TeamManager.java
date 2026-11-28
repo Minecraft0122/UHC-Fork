@@ -163,7 +163,7 @@ public class TeamManager{
 		return null;
 	}
 
-	public int getNewTeamNumber() {
+	public synchronized int getNewTeamNumber() {
 		if (!freeTeamNumbers.isEmpty()) {
 			return freeTeamNumbers.poll();
 		}
@@ -171,11 +171,11 @@ public class TeamManager{
 		return lastTeamNumber;
 	}
 
-	public void freeTeamNumber(UhcTeam team) {
+	public synchronized void freeTeamNumber(UhcTeam team) {
 		freeTeamNumbers.add(team.getTeamNumber());
 	}
 
-	public ChatColor getRandomTeamColor() {
+	public synchronized ChatColor getRandomTeamColor() {
 		// In order to avoid color repetitions, we implement a variant of the
 		// algorithm described here: https://www.baeldung.com/cs/non-repeating-random-number-generator#shuffling-during-generation
 		// In our variant, randomColorCounter keeps track of the lowest (inclusive)

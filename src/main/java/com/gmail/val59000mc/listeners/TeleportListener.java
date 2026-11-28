@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.listeners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.configuration.MainConfig;
 import com.gmail.val59000mc.game.GameManager;
 import com.gmail.val59000mc.game.GameState;
@@ -68,8 +70,8 @@ public class TeleportListener implements Listener{
 				World endWorld = gm.getMapLoader().getUhcWorld(Environment.THE_END);
 				Location end = new Location(endWorld, -42, 48, -18);
 
-				createEndSpawnAir(end);
-				createEndSpawnObsidian(end);
+				com.gmail.val59000mc.utils.Scheduler.blocks(new Location(endWorld, -44, 47, -20), new Location(endWorld, -41, 50, -17),
+					block -> block.setType(block.getY() == 47 ? Material.OBSIDIAN : Material.AIR));
 
 				event.setTo(end);
 			}
@@ -84,9 +86,13 @@ public class TeleportListener implements Listener{
 		if (gm.getConfig().get(MainConfig.ENABLE_THE_END) && e.getFrom().getName().equals(gm.getMapLoader().getUhcWorldUuid(Environment.THE_END))){
 			World world = gm.getMapLoader().getUhcWorld(Environment.NORMAL);
 			int maxDistance = (int) gm.getMapLoader().getOverworldBorderApothem();
+			if (Scheduler.isFolia()) {
+				LocationUtils.getRandomSpawnLocationAsync(world, maxDistance).thenAccept(loc -> Scheduler.teleport(player, loc));
+				return;
+			}
 			Location loc = LocationUtils.getRandomSpawnLocation(world, maxDistance);
 			LOGGER.info("Teleporting " + player.getName() + " to " + loc);
-			player.teleport(loc);
+			Scheduler.teleport(player, loc);
 		}
 	}
 

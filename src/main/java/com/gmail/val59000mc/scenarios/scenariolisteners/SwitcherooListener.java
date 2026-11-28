@@ -1,5 +1,7 @@
 package com.gmail.val59000mc.scenarios.scenariolisteners;
 
+import com.gmail.val59000mc.utils.Scheduler;
+
 import com.gmail.val59000mc.languages.Lang;
 import com.gmail.val59000mc.scenarios.ScenarioListener;
 import org.bukkit.Location;
@@ -43,8 +45,8 @@ public class SwitcherooListener extends ScenarioListener{
 		Location playerLoc = player.getLocation();
 		Location shooterLoc = shooter.getLocation();
 
-		player.teleport(shooterLoc);
-		shooter.teleport(playerLoc);
+		Scheduler.teleport(player, shooterLoc);
+		Scheduler.teleport(shooter, playerLoc);
 
 		player.sendMessage(Lang.SCENARIO_SWITCHEROO_SWITCH.replace("%player%", shooter.getName()));
 		shooter.sendMessage(Lang.SCENARIO_SWITCHEROO_SWITCH.replace("%player%", player.getName()));
